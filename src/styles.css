@@ -134,7 +134,7 @@ button { font: inherit; color: inherit; }
 .cta .row { display: flex; gap: 12px; }
 .cta .row .btn { flex: 1; white-space: nowrap; padding: 14px 12px; }
 @media (max-width: 420px) {
-  .cta .row .btn { font-size: 16px; gap: 8px; }
+  .cta .row .btn { font-size: 14px; gap: 6px; min-width: 0; padding: 14px 8px; letter-spacing: 0.02em; }
   .tier-legend b { font-size: 11px; letter-spacing: 0.01em; }
   .tier-legend span { font-size: 11px; }
 }
@@ -158,6 +158,12 @@ button { font: inherit; color: inherit; }
   filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
 }
 .oddo-pose.on { opacity: 1; }
+.oddo-sprite {
+  position: absolute; bottom: 0; left: 50%; height: 120%; transform: translateX(-50%); display: none; /* strips carry 20% headroom */
+  background-repeat: no-repeat; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.55));
+}
+.oddo.animated .oddo-sprite { display: block; }
+.oddo.animated .oddo-pose { display: none; }
 .oddo-shadow {
   position: absolute; left: 22%; right: 22%; bottom: 1%; height: 7%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
@@ -365,6 +371,7 @@ button { font: inherit; color: inherit; }
 .layer.here .layer-label b { color: var(--c); text-shadow: 0 0 18px color-mix(in srgb, var(--c) 70%, transparent); }
 .layer.here .layer-label span { color: rgba(243, 239, 231, 0.7); }
 .layer.passed .layer-label { opacity: 0.55; }
+.shaft.done .layer-label { opacity: 0; }
 .layer.passed::before { opacity: 1; height: 4px; }
 .layer-decor { position: absolute; inset: 0; pointer-events: none; }
 .layer-decor i { position: absolute; display: block; }
@@ -400,6 +407,27 @@ button { font: inherit; color: inherit; }
 .l-core { background: radial-gradient(120% 90% at 50% 70%, #fff3b0 0%, #ffd24a 18%, #ff7a2f 45%, #b3200f 75%, #3a0806 100%); }
 .l-core .molten { inset: -20%; background: radial-gradient(40% 30% at 30% 40%, rgba(255, 243, 176, 0.7), transparent 70%), radial-gradient(30% 25% at 70% 65%, rgba(255, 174, 59, 0.6), transparent 70%); animation: churn 6s ease-in-out infinite alternate; mix-blend-mode: screen; }
 .l-core .m2 { animation-duration: 8s; animation-direction: alternate-reverse; opacity: 0.7; }
+/* painted art (added once every picture has loaded) */
+.shaft.art .shaft-sky { background: var(--art) center bottom / cover no-repeat, #0b0f16; }
+.shaft.art .shaft-sky::before, .shaft.art .shaft-sky::after, .shaft.art .shaft-sky-glow { display: none; }
+.shaft.art .layer {
+  background: var(--art) center top / cover no-repeat; background-color: var(--shade, #fff);
+  background-blend-mode: multiply; box-shadow: none;
+}
+.shaft.art .l-surface { --shade: #b9aca0; }
+.shaft.art .l-bedrock { --shade: #d6d6d6; }
+.shaft.art .l-magma { background-position: center 80%; }
+.shaft.art .l-magma::after { background: linear-gradient(180deg, rgba(4, 4, 6, 0.7), transparent 70px), linear-gradient(90deg, rgba(5, 6, 8, 0.45), transparent 38%); }
+.shaft.art .layer-decor > :not(.molten) { display: none; }
+.shaft.art .layer::after { /* keeps the layer name readable over the painting */
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 4, 6, 0.7), transparent 70px),
+    linear-gradient(0deg, rgba(4, 4, 6, 0.75), transparent 34%),
+    linear-gradient(90deg, rgba(5, 6, 8, 0.45), transparent 38%);
+}
+.shaft.art .l-core::after { background: none; }
+.shaft.art .layer::before { opacity: 0.35; }
 @keyframes churn { to { transform: translate(8%, -6%) rotate(12deg) scale(1.1); } }
 .l-core .layer-label b, .l-core .layer-label span { color: #3a0806; text-shadow: none; }
 .l-core.here .layer-label b { color: #2a0400; text-shadow: 0 0 20px #fff3b0; }

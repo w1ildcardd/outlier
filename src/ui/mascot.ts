@@ -1,5 +1,7 @@
-// ODDO: the game's mascot, a one-eyed lemon blob in a miner's hat (art made with ChatGPT,
-// public/art/oddo/*.webp). Four poses swap in; GSAP gives him squash, hops and an idle bob.
+// ODDO: the game's mascot, a wizard (art made with ChatGPT). Each pose is a sprite animation:
+// a strip of frames in public/art/oddo/anim/<pose>.webp, played on a timer (idle loops, the others
+// play once and hold their last frame). The still poses in public/art/oddo/*.webp show until the
+// strips have loaded, and stay if one fails. GSAP adds the hops and squash on top.
 import gsap from 'gsap';
 import { reduced } from './dom.ts';
 
@@ -7,11 +9,37 @@ export type Pose = 'idle' | 'cheer' | 'shock' | 'sad';
 const POSES: Pose[] = ['idle', 'cheer', 'shock', 'sad'];
 const src = (p: Pose) => `${import.meta.env.BASE_URL}art/oddo/${p}.webp`;
 
-// warm the cache so a pose swap never flashes empty
+const strip = (p: Pose) => `${import.meta.env.BASE_URL}art/oddo/anim/${p}.webp`;
+/** frames in each strip, playback speed, and whether it loops */
+const ANIMS: Record<Pose, { frames: number; fps: number; loop: boolean }> = {
+  idle: { frames: 8, fps: 7, loop: true },
+  cheer: { frames: 8, fps: 11, loop: false },
+  shock: { frames: 8, fps: 12, loop: false },
+  sad: { frames: 8, fps: 8, loop: false },
+};
+
+// warm the cache so a pose swap never flashes empty; strips report their frame shape
+const stripInfo = new Map<Pose, { ok: boolean; aspect: number }>();
+const stripReady: Promise<void>[] = [];
 for (const p of POSES) {
   const i = new Image();
   i.src = src(p);
+  const s = new Image();
+  stripReady.push(
+    new Promise((done) => {
+      s.onload = () => {
+        stripInfo.set(p, { ok: true, aspect: s.naturalWidth / ANIMS[p].frames / s.naturalHeight });
+        done();
+      };
+      s.onerror = () => {
+        stripInfo.set(p, { ok: false, aspect: 0.75 });
+        done();
+      };
+    }),
+  );
+  s.src = strip(p);
 }
+const allStrips = Promise.all(stripReady);
 
 export class Oddo {
   el: HTMLElement;
@@ -20,6 +48,11 @@ export class Oddo {
   private idleTl?: gsap.core.Tween;
   private pose: Pose = 'idle';
   private poseTimer = 0;
+  private sprite: HTMLElement;
+  private frame = 0;
+  private acc = 0;
+  private animated = false;
+  private dead = false;
 
   constructor(cls = '') {
     this.el = document.createElement('div');
@@ -36,17 +69,57 @@ export class Oddo {
       this.imgs.set(p, img);
       this.body.append(img);
     }
+    this.sprite = document.createElement('div');
+    this.sprite.className = 'oddo-sprite';
+    this.body.append(this.sprite);
     this.el.append(this.body);
     gsap.set(this.body, { transformOrigin: '50% 100%' });
     this.idle();
+    void allStrips.then(() => {
+      if (this.dead) return;
+      this.animated = POSES.every((p) => stripInfo.get(p)?.ok);
+      if (!this.animated) return;
+      this.el.classList.add('animated');
+      this.show(this.pose);
+      gsap.ticker.add(this.tick);
+    });
   }
+
+  private show(p: Pose) {
+    const a = ANIMS[p];
+    this.frame = 0;
+    this.acc = 0;
+    this.sprite.style.backgroundImage = `url("${strip(p)}")`;
+    this.sprite.style.backgroundSize = `${a.frames * 100}% 100%`;
+    this.sprite.style.aspectRatio = String(stripInfo.get(p)?.aspect ?? 0.75);
+    this.paint();
+  }
+
+  private paint() {
+    const n = ANIMS[this.pose].frames;
+    this.sprite.style.backgroundPosition = `${(this.frame / (n - 1)) * 100}% 0`;
+  }
+
+  private tick = (_t: number, dt: number) => {
+    const a = ANIMS[this.pose];
+    if (reduced() && a.loop) return;
+    this.acc += dt;
+    const step = 1000 / a.fps;
+    if (this.acc < step) return;
+    const adv = Math.floor(this.acc / step);
+    this.acc -= adv * step;
+    const next = this.frame + adv;
+    this.frame = a.loop ? next % a.frames : Math.min(next, a.frames - 1);
+    this.paint();
+  };
 
   setPose(p: Pose, holdMs = 0) {
     window.clearTimeout(this.poseTimer);
-    if (p !== this.pose) {
+    if (p !== this.pose || !ANIMS[p].loop) {
       this.imgs.get(this.pose)!.classList.remove('on');
       this.imgs.get(p)!.classList.add('on');
       this.pose = p;
+      if (this.animated) this.show(p);
     }
     if (holdMs) this.poseTimer = window.setTimeout(() => this.setPose('idle'), holdMs);
   }
@@ -54,7 +127,8 @@ export class Oddo {
   idle() {
     this.idleTl?.kill();
     if (reduced()) return;
-    this.idleTl = gsap.to(this.body, { y: -5, scaleY: 1.03, scaleX: 0.98, duration: 1.1, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    // the idle strip already breathes; keep only a faint float on top
+    this.idleTl = gsap.to(this.body, { y: -3, duration: 1.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
   }
 
   /** Lean towards something: dx in -1..1. */
@@ -104,6 +178,8 @@ export class Oddo {
   }
 
   destroy() {
+    this.dead = true;
+    gsap.ticker.remove(this.tick);
     this.idleTl?.kill();
     window.clearTimeout(this.poseTimer);
     gsap.killTweensOf([this.el, this.body]);

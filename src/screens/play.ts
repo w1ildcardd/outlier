@@ -367,6 +367,7 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
       bars.append(h('div.bar', { class: 'bar' + (you ? ' you' : ''), style: v ? { '--c': v.tier.color } : {} }, fill, h('span', {}, title(e.display)), h('b', {}, fmt(n))));
       gsap.fromTo(fill, { scaleX: 0 }, { scaleX: Math.max(0.02, e.count / max), duration: reduced() ? 0 : 0.7, delay: reduced() ? 0 : 0.5 + i * 0.06, ease: 'power3.out' });
     });
+    shaft.el.classList.add('done'); // the layer names step aside for the panels
     after.replaceChildren(
       h('section.panel', {}, h('h3', {}, 'What was worth what'), worth),
       h('section.panel', {}, h('h3', {}, 'What the panel said most'), bars),

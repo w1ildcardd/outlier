@@ -17,6 +17,7 @@ Everything shipped in the game build. Dev-only tools are listed at the end.
 | Item | Licence / origin |
 | --- | --- |
 | Oddo the wizard mascot (`public/art/oddo/*.webp`, source sheet `assets/art/oddo_realwizard_sheet_chatgpt.png`; earlier versions kept beside it) | Made for this game with ChatGPT image generation on the owner's account (owner owns the output under OpenAI's terms). Older miner-hat sheet kept in `assets/art`. |
+| Oddo's sprite animations (`public/art/oddo/anim/*.webp`, source sheets `assets/art/anim/*_sheet.png`) and the painted world backgrounds (`public/art/bg/*.webp`, sources `assets/art/bg/*.png`) | Made for this game with ChatGPT image generation on the owner's account (owner owns the output under OpenAI's terms). |
 
 ## Data
 - Answer obscurity ratings (`public/data/fame.json`) are built by `tools/fame.ts` from how many Wikipedia language editions cover each answer (Wikipedia/Wikidata API; only counts and short descriptions are used, no article text is stored). Unknown answers players type are checked live against English Wikipedia.

@@ -51,3 +51,14 @@ Not done on purpose: playing Krillion to copy its base (the game stays original)
 - npm: peerjs 1.5.5 (MIT). Other libraries: see LICENSES.md.
 - Audio: copied from the owner's library (sources and licences in public/audio/lib/manifest.json).
 - Art: Oddo sheets made in ChatGPT (owner's account), in assets/art.
+
+## Round 4 (2026-12-10): painted world and an animated wizard
+Owner: "make the backgrounds more better, use my chatgpt ... cleaner and more like in the style of the wizard and give the wizard spritesheet animations"
+- [x] 7 painted backgrounds in the wizard's style (dusk sky with a wizard tower, topsoil, bedrock, cavern, crystal, magma, core), ~620 KB in all; CSS world stays as the fallback
+- [x] Oddo sprite animations: idle loop, cheer, shock, sad (8 frames each, green-screen keyed, feet pinned) — `tools/slice_anim.py`
+- [x] Soft seams between layers; layer names step aside when the result panels show
+- [x] Fixed: points ranges showed "+5?31" (en dash lost to an ASCII write)
+- [x] Phone: "Play with friends" no longer runs off screen
+- [ ] Obscurity rating rerun over all 62k answers (running)
+- [ ] GitHub Pages: owner signs in to GitHub in the Brave window the Claude extension uses
+

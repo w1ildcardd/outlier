@@ -18,6 +18,22 @@ const DECOR: Record<string, string> = {
   core: '<i class="molten"></i><i class="molten m2"></i>',
 };
 
+// Painted backgrounds (ChatGPT, in the wizard's style): public/art/bg/<sky|tier id>.webp.
+// The CSS-drawn world stays underneath until every picture has loaded, and if any fails.
+const ART = ['sky', ...TIERS.map((t) => t.id)];
+const artUrl = (id: string) => `${import.meta.env.BASE_URL}art/bg/${id}.webp`;
+const artReady = Promise.all(
+  ART.map(
+    (id) =>
+      new Promise<boolean>((done) => {
+        const i = new Image();
+        i.onload = () => done(true);
+        i.onerror = () => done(false);
+        i.src = artUrl(id);
+      }),
+  ),
+).then((ok) => ok.every(Boolean));
+
 export class Shaft {
   el: HTMLElement;
   private world: HTMLElement;
@@ -35,11 +51,11 @@ export class Shaft {
 
   constructor() {
     this.world = h('div.shaft-world');
-    this.world.append(h('div.shaft-sky', {}, h('div.shaft-sky-glow')));
+    this.world.append(h('div.shaft-sky', { style: { '--art': `url("${artUrl('sky')}")` } }, h('div.shaft-sky-glow')));
     TIERS.forEach((t, i) => {
       const layer = h(
         'div.layer',
-        { class: `layer l-${t.id}`, style: { '--c': t.color, '--d': t.deep } },
+        { class: `layer l-${t.id}`, style: { '--c': t.color, '--d': t.deep, '--art': `url("${artUrl(t.id)}")` } },
         h('div.layer-decor', { html: DECOR[t.id] }),
         h('div.layer-label', {}, h('b', {}, t.name), h('span', {}, i === 5 ? 'almost nobody knows it' : i === 0 ? `${t.min}+ of 1,000` : `${t.min}–${t.max} of 1,000`)),
         h('div.layer-edge'),
@@ -52,6 +68,7 @@ export class Shaft {
     this.world.append(this.probe);
     this.veil = h('div.shaft-veil');
     this.el = h('div.shaft', {}, this.world, this.veil);
+    void artReady.then((ok) => ok && this.el.classList.add('art'));
     this.reset();
   }
 
@@ -89,7 +106,7 @@ export class Shaft {
     this.layers.forEach((l) => l.classList.remove('passed', 'here'));
     gsap.set(this.veil, { opacity: 0 });
     if (this.dim) gsap.set(this.dim, { opacity: 1 });
-    this.el.classList.remove('hot', 'molten');
+    this.el.classList.remove('hot', 'molten', 'done');
   }
 
   private darken(level: number, d = 0.5) {

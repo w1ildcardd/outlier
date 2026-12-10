@@ -5,7 +5,7 @@ real answer each. The more obscure your answer, the deeper it dives through the 
 (SURFACE → BEDROCK → CAVERN → CRYSTAL → MAGMA → CORE) and the more you score. How it's judged:
 [RARITY.md](RARITY.md).
 
-Mascot: **Oddo**, a rogue-scholar wizard with a molten-crystal staff (ChatGPT art).
+Mascot: **Oddo**, a rogue-scholar wizard with a molten-crystal staff (ChatGPT art), animated from sprite sheets (`public/art/oddo/anim/`). The world behind the game is painted in his style (`public/art/bg/`). New sheets: `python -I tools/slice_anim.py <sheet.png> <out.webp> 4 2 8 --green`; new backgrounds: `python -I tools/bg_art.py <png> <id>`.
 
 Modes: the daily five, practice, and **Play with friends**: rooms with a 4-letter code, either
 **Rarest Wins** (everyone answers, the most obscure answer takes the round) or **Hot Potato**

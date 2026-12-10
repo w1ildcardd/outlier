@@ -266,11 +266,11 @@ export function addLearned(p: Prompt, display: string, est: number, aliases: str
   return e;
 }
 
-/** Points range of a tier, as text: "+80?90", or "+150" for CORE. */
+/** Points range of a tier, as text: "+80–90", or "+150" for CORE. */
 export function tierPointsText(t: Tier): string {
   if (t.id === 'core') return `+${UNICORN_POINTS}`;
   const lo = pointsFor(Math.min(t.max, PANEL)), hi = pointsFor(t.min);
-  return lo === hi ? `+${hi}` : `+${lo}?${hi}`;
+  return lo === hi ? `+${hi}` : `+${lo}–${hi}`;
 }
 
 /** Example answers for each tier (for "what was worth what"), rarest tiers padded from the tail. */
