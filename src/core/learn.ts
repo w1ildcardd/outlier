@@ -5,6 +5,7 @@
 // 2. checkUnknown(): when a player types something that is not on the list, ask Wikipedia.
 //    If an article exists, isn't a disambiguation page, and its description matches the prompt's
 //    topic, the answer is accepted, rated by its language count, and saved on this device.
+import { ALL_PROMPTS } from '../data/index.ts';
 import { addLearned, editDistance, estimateFromLangs, isNotArticle, keyOf, setFame, setLearnedSource, type Entry, type Prompt } from './rarity.ts';
 
 type FameFile = { fame: Record<string, string>; kw: Record<string, string[]>; noun: Record<string, string[]> };
@@ -15,7 +16,10 @@ export async function loadFame(): Promise<boolean> {
   try {
     const r = await fetch(import.meta.env.BASE_URL + 'data/fame.json');
     const j = (await r.json()) as FameFile;
-    setFame(j.fame);
+    // big.json: the generated Wikidata topics (tools/gen-big.mjs), loaded at runtime to keep the bundle small
+    const big = await fetch(import.meta.env.BASE_URL + 'data/big.json').then((x) => x.json()).catch(() => null);
+    if (big && !ALL_PROMPTS.some((p) => p.id === big.prompts[0]?.id)) ALL_PROMPTS.push(...big.prompts);
+    setFame({ ...j.fame, ...big?.fame });
     kw = j.kw;
     noun = j.noun;
     return true;

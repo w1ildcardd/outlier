@@ -1,0 +1,289 @@
+@Food i
+type of sausage;sausage
+type of dumpling;dumpling
+type of noodle;noodle
+traditional sweet or confection;confectionery
+type of cake;cake
+type of biscuit or cookie;cookie
+type of cured meat;ham
+type of fermented food;fermented food
+type of stew;stew
+type of curry;curry
+type of porridge;porridge
+fried dough food;doughnut
+type of pudding;pudding
+type of condiment;condiment
+cheese from anywhere in the world;cheese
+style of beer;beer style
+type of wine from anywhere;wine
+coffee drink;coffee drink
+variety of tea;tea
+mixed drink;mixed drink
+distilled drink;distilled beverage
+street food;street food
+type of seafood;seafood
+edible mushroom;edible mushroom
+type of cereal grain;cereal
+bean or legume;legume
+leaf vegetable;leaf vegetable
+root vegetable;root vegetable
+tropical fruit;tropical fruit
+nut or seed;edible nut
+@Animals i
+dog breed from anywhere in the world;dog breed
+cat breed from anywhere in the world;cat breed
+horse breed from anywhere in the world;horse breed
+sheep breed;sheep breed
+pig breed;pig breed
+goat breed;goat breed
+rabbit breed;rabbit breed
+pigeon breed;pigeon breed
+kind of shark;shark
+kind of fish;fish
+kind of wild cat;felidae
+famous individual animal;individual animal
+extinct animal;extinct taxon
+@Nature i
+mountain range of the world;mountain range
+glacier;glacier
+cave;cave
+canyon or gorge;canyon
+bay or gulf;bay
+peninsula;peninsula
+cape or headland;cape
+strait;strait
+sea;sea
+swamp or wetland;wetland
+forest;forest
+impact crater;impact crater
+hot spring;hot spring
+ornamental plant;ornamental plant
+species of tree;tree
+medicinal plant;medicinal plant
+poisonous plant;poisonous plant
+mineral species;mineral species
+kind of rock;rock
+meteorite;meteorite
+weather phenomenon;weather phenomenon
+natural disaster;natural disaster
+@Places i
+city in China;city of China
+city in India;city in India
+city in Japan;city of Japan
+city or town in Germany;city in Germany
+town in France;commune of France
+town in Italy;comune of Italy
+town in Spain;municipality of Spain
+city in Canada;city in Canada
+city in Brazil;municipality of Brazil
+city in Mexico;city of Mexico
+city in Russia;city in Russia
+city in Turkey;city in Turkey
+city in Iran;city in Iran
+city in Indonesia;city of Indonesia
+city in the Philippines;city of the Philippines
+city in Poland;city of Poland
+town in the Netherlands;municipality of the Netherlands
+town in Sweden;urban area in Sweden
+city in Pakistan;city in Pakistan
+city in Egypt;city in Egypt
+city in Nigeria;city in Nigeria
+city in South Africa;city in South Africa
+city in Vietnam;city of Vietnam
+city in South Korea;city of South Korea
+international airport;international airport
+university;university
+library;library
+zoo;zoo
+amusement park;amusement park
+cathedral;cathedral
+mosque;mosque
+Hindu temple;Hindu temple
+palace;palace
+fort or fortress;fortress
+lighthouse;lighthouse
+dam;dam
+tunnel;tunnel
+skyscraper;skyscraper
+railway station;railway station
+metro system;rapid transit
+art museum or gallery;art museum
+opera house;opera house
+town square or plaza;square
+cemetery;cemetery
+prison;prison
+hotel;hotel
+casino;casino
+shopping mall;shopping center
+nature reserve;nature reserve
+World Heritage Site;World Heritage Site
+@People p
+actor;actor
+singer;singer
+rapper from anywhere in the world;rapper
+comedian;comedian
+physicist;physicist
+chemist;chemist
+biologist;biologist
+astronomer;astronomer
+astronaut;astronaut
+mathematician from history;mathematician
+economist;economist
+psychologist;psychologist
+philosopher of any era;philosopher
+historian;historian
+journalist;journalist
+novelist;novelist
+playwright;playwright
+sculptor;sculptor
+photographer;photographer
+fashion designer;fashion designer
+chef;chef
+model;model
+choreographer;choreographer
+magician;magician
+film score composer;film score composer
+orchestra conductor;conductor
+violinist;violinist
+pianist;pianist
+drummer;drummer
+DJ;disc jockey
+chess player;chess player
+golfer;golfer
+cyclist;sport cyclist
+swimmer;swimmer
+track and field athlete;athletics competitor
+gymnast;artistic gymnast
+figure skater;figure skater
+alpine skier;alpine skier
+surfer;surfer
+skateboarder;skateboarder
+professional wrestler;professional wrestler
+mixed martial artist;mixed martial arts fighter
+basketball player;basketball player
+baseball player;baseball player
+ice hockey player;ice hockey player
+American football player;American football player
+cricketer from anywhere;cricketer
+rugby union player;rugby union player
+volleyball player;volleyball player
+snooker player;snooker player
+darts player;darts player
+jockey;jockey
+mountaineer;mountaineer
+aviator;aircraft pilot
+doctor from history;physician
+human rights activist;human rights activist
+voice actor;voice actor
+YouTuber from anywhere;YouTuber
+cartoonist;cartoonist
+manga artist;mangaka
+engineer;engineer
+@Pop i
+video game series;video game series
+board game from anywhere;board game
+card game from anywhere;card game
+mascot;mascot
+fictional planet;fictional planet
+fictional country;fictional country
+fictional city;fictional city
+superhero team;superhero team
+supervillain;supervillain
+legendary creature;legendary creature
+mythological weapon;mythological weapon
+film series;film series
+band or musical group;musical group
+girl group or boy band;girl group
+music festival;music festival
+film award;film award
+literary award;literary award
+magazine;magazine
+newspaper;newspaper
+television channel;television channel
+radio station;radio station
+web browser;web browser
+operating system;operating system
+Linux distribution;Linux distribution
+mobile app;mobile app
+website;website
+text editor;text editor
+cryptocurrency;cryptocurrency
+@Stuff i
+car model;automobile model
+motorcycle model;motorcycle model
+aircraft family;aircraft family
+type of ship;ship type
+locomotive class;locomotive class
+rocket;rocket family
+space probe or satellite;space probe
+firearm model;firearm model
+type of sword;type of sword
+camera model;camera model
+smartphone model;smartphone model
+video game console;video game console
+home computer;home computer model
+airline;airline
+bank;bank
+car maker;automobile manufacturer
+watchmaker;watch manufacturer
+clothing brand;clothing brand
+fast food chain;fast food restaurant chain
+supermarket chain;supermarket chain
+toy line;toy line
+textile or fabric;textile
+traditional dance;type of dance
+musical instrument from anywhere;musical instrument
+kind of headgear;headgear
+kind of footwear;footwear
+hand tool;hand tool
+@Words i
+language;language
+sign language;sign language
+extinct language;extinct language
+programming language of any era;programming language
+unit of measurement from anywhere;unit of measurement
+mathematical theorem;theorem
+scientific law;scientific law
+logical fallacy;fallacy
+named phobia;phobia
+currency past or present;currency
+religion or sect;religion
+festival or holiday from anywhere;festival
+martial art style;martial art
+sport of any kind;sport
+@Body i
+disease or medical condition;disease
+body structure;anatomical structure
+medication;medication
+nutrient;nutrient
+hormone;hormone
+enzyme;enzyme
+surgical procedure;surgical procedure
+type of cancer;cancer
+@Sport i
+football ground or stadium;association football venue
+motor racing circuit;motorsport racing track
+golf course;golf course
+ski resort;ski resort
+horse race;horse race
+cycling race;cycle race
+tennis tournament;tennis tournament
+marathon;marathon
+sporting rivalry;sports rivalry
+@Animals t
+kind of snake;snake
+kind of lizard;lizard
+kind of frog or toad;frog
+kind of turtle or tortoise;turtle
+kind of spider;spider
+kind of beetle;beetle
+kind of butterfly or moth;butterfly
+kind of owl;owl
+bird of prey species;bird of prey
+kind of whale or dolphin;cetacean
+kind of monkey or ape;monkey
+kind of bat;bat
+kind of deer;deer
+kind of antelope;antelope
+kind of crab;crab
+orchid;orchid

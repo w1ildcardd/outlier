@@ -27,7 +27,7 @@ app.append(stage);
 initFx(app);
 initParticles(app);
 void loadLibrary();
-void loadFame();
+await Promise.race([loadFame(), new Promise((r) => setTimeout(r, 10000))]); // topics must be in before a daily set is picked
 
 // Browsers block sound until a gesture: the first touch anywhere starts audio + music.
 const unlock = () => {
