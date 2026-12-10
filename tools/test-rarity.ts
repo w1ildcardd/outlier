@@ -77,7 +77,9 @@ for (let c = 1; c <= 1000; c++) {
 
 // obscurity of unsaid answers: never CORE by default, CORE only when barely covered anywhere
 ok(estimateFromLangs(null) === 1 && estimateFromLangs(3) === 0 && estimateFromLangs(10) === 1, 'fame: none/few/some');
-ok(estimateFromLangs(20) === 2 && estimateFromLangs(50) === 4 && estimateFromLangs(150) === 6, 'fame: wider = commoner');
+ok(estimateFromLangs(20) === 2 && estimateFromLangs(50) === 4 && estimateFromLangs(85) === 6, 'fame: wider = commoner');
+// world-famous names are common answers, never a rare find (Einstein as an inventor)
+ok(estimateFromLangs(120) === 10 && estimateFromLangs(150) === 20 && estimateFromLangs(237) === 40, 'fame: world-famous = common');
 {
   const tailOnly = fruit.entries.find((e) => e.tail)!;
   const v = valid(fruit, tailOnly.display)!;
