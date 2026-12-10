@@ -3,13 +3,15 @@ import gsap from 'gsap';
 import { initBackground } from './ui/bg.ts';
 import { initFx } from './ui/fx.ts';
 import { h, reduced } from './ui/dom.ts';
-import { audioStatus, unlockAudio } from './core/audio.ts';
+import { audioStatus, loadLibrary, setMusic, unlockAudio } from './core/audio.ts';
+import { initParticles } from './ui/particles.ts';
 import { dailySet, dayNumber, localDateKey, practiceSet, SET_SIZE } from './core/daily.ts';
 import { getDay, getProgress, saveDay, saveProgress } from './core/store.ts';
 import { titleScreen } from './screens/title.ts';
 import { playScreen, type Run } from './screens/play.ts';
 import { resultsScreen } from './screens/results.ts';
 import { closeDrawer } from './screens/drawer.ts';
+import { multiMenu } from './screens/multi.ts';
 
 export interface Screen {
   el: HTMLElement;
@@ -22,6 +24,8 @@ initBackground(app);
 const stage = h('div.stage.shake-root');
 app.append(stage);
 initFx(app);
+initParticles(app);
+void loadLibrary();
 
 // Browsers block sound until a gesture: the first touch anywhere starts audio + music.
 const unlock = () => {
@@ -52,7 +56,12 @@ function show(next: Screen) {
 }
 
 function home() {
-  show(titleScreen({ daily: startDaily, practice: startPractice, results: showTodayResults, refresh: home }));
+  setMusic('menu');
+  show(titleScreen({ daily: startDaily, practice: startPractice, multi: startMulti, results: showTodayResults, refresh: home }));
+}
+
+function startMulti() {
+  show(multiMenu({ home, show }));
 }
 
 function startDaily(): void {
@@ -77,6 +86,7 @@ function finish(run: Run) {
     saveDay({ date: run.date, day: run.day, score, rounds: run.rounds });
     saveProgress('', []);
   }
+  setMusic('menu');
   show(resultsScreen({ day: run.mode === 'daily' ? run.day : null, score, rounds: run.rounds, replay: false }, { practice: startPractice, home }));
 }
 
@@ -88,5 +98,7 @@ function showTodayResults(): void {
 
 home();
 
-// QA hook: navigation + audio state (nothing secret)
-Object.assign(window, { __outlier: { home, startDaily, startPractice, audioStatus } });
+// QA hook: navigation + audio state (nothing secret). In dev, __qaClock() drives GSAP from a timer
+// so animations still finish in a hidden QA tab (hidden tabs pause requestAnimationFrame).
+if (import.meta.env.DEV) Object.assign(window, { __qaClock: () => setInterval(() => gsap.ticker.tick(), 16) });
+Object.assign(window, { __outlier: { home, startDaily, startPractice, startMulti, audioStatus } });

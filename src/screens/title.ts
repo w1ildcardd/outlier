@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { Settings as Gear, CircleHelp, Volume2, VolumeX, Flame, Trophy, Shuffle, ArrowRight } from 'lucide';
+import { Settings as Gear, CircleHelp, Volume2, VolumeX, Flame, Trophy, Shuffle, ArrowRight, Users } from 'lucide';
 import { Howler } from 'howler';
 import { dayNumber, localDateKey, SET_SIZE } from '../core/daily.ts';
 import { bestScore, getDay, getProgress, streak } from '../core/store.ts';
@@ -16,7 +16,7 @@ export function prevDateKey(k: string): string {
 
 let muted = false;
 
-export function titleScreen(nav: { daily: () => void; practice: () => void; results: () => void; refresh: () => void }): Screen {
+export function titleScreen(nav: { daily: () => void; practice: () => void; multi: () => void; results: () => void; refresh: () => void }): Screen {
   const today = localDateKey();
   const done = getDay(today);
   const partial = getProgress(today).length;
@@ -26,17 +26,11 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; resu
   const letters = 'OUTLIER'.split('').map((ch, i) => h(i === 4 ? 'span.odd' : 'span', {}, ch));
   const logo = h('div.logo', {}, h('h1', { 'aria-label': 'Outlier' }, ...letters), h('p', { html: 'Say what <em>nobody</em> else would.' }));
 
-  const herd = h('div.herd');
-  for (let i = 0; i < 10; i++) {
-    const b = h('div.blob');
-    b.style.setProperty('--d', `${(-Math.random() * 2.4).toFixed(2)}s`);
-    b.style.setProperty('--hue', `${Math.floor(Math.random() * 30) - 15}`);
-    b.innerHTML = '<i></i><i></i>';
-    herd.append(b);
-  }
   const oddo = new Oddo();
-  oddo.glow('rgba(255,216,77,.5)');
-  const hero = h('div.hero', {}, herd, oddo.el);
+  oddo.glow('rgba(255,170,80,.45)');
+  // a slice of the layers under Oddo's feet: the game in one picture
+  const strata = h('div.hero-strata', {}, ...TIERS.map((t) => h('i', { style: { '--c': t.color, '--d': t.deep } })));
+  const hero = h('div.hero', {}, strata, oddo.el);
 
   const mainLabel = done
     ? [h('span.stack', {}, `TODAY: ${done.score} PTS`, h('span.sub', {}, `#${n} · see your result`))]
@@ -45,7 +39,8 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; resu
       : [h('span.stack', {}, `PLAY TODAY'S ${SET_SIZE}`, h('span.sub', {}, `#${n} · ${dateLabel}`))];
   const main = button([...mainLabel, h('span.chev', {}, icon(ArrowRight, 26))], 'primary big', () => (done ? nav.results() : nav.daily()));
   const practice = button([icon(Shuffle), 'Practice'], 'ghost', nav.practice);
-  const how = button([icon(CircleHelp), 'How to play'], 'ghost', openHowTo);
+  const friends = button([icon(Users), 'Play with friends'], 'ghost', nav.multi);
+  const how = button(icon(CircleHelp), 'icon ghost', openHowTo, { 'aria-label': 'How to play' });
 
   const soundBtn = button(icon(muted ? VolumeX : Volume2), 'icon ghost', () => {
     muted = !muted;
@@ -58,7 +53,7 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; resu
     'div.tier-legend',
     {},
     ...TIERS.map((t, i) =>
-      h('div', { style: { '--c': t.color } }, h('b', {}, t.name), h('span', {}, i === 4 ? `${UNICORN_POINTS} pts` : `~${pointsFor([150, 40, 12, 3][i])} pts`)),
+      h('div', { style: { '--c': t.color } }, h('b', {}, t.name), h('span', {}, t.id === 'core' ? `${UNICORN_POINTS} pts` : `~${pointsFor([200, 60, 20, 6, 2][i])} pts`)),
     ),
   );
 
@@ -77,16 +72,16 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; resu
     h(
       'div.col',
       {},
-      h('div.title-top', {}, h('span.pill', {}, `#${n}`), h('div.right', {}, soundBtn, gear)),
+      h('div.title-top', {}, h('span.pill', {}, `#${n}`), h('div.right', {}, how, soundBtn, gear)),
       logo,
       hero,
-      h('div.cta', {}, main, h('div.row', {}, practice, how)),
+      h('div.cta', {}, main, h('div.row', {}, practice, friends)),
       legend,
       foot,
     ),
   );
 
-  // ambient life: letters breathe, the odd letter hops now and then, the herd glances at Oddo
+  // ambient life: letters breathe, the odd letter hops now and then, Oddo cheers along
   const anims: gsap.core.Animation[] = [];
   let timer = 0;
   if (!reduced()) {
@@ -97,10 +92,8 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; resu
           .to(letters[4], { y: -26, rotation: -10, duration: 0.25, ease: 'power2.out' })
           .to(letters[4], { y: 0, rotation: 12, duration: 0.5, ease: 'bounce.out' }),
       );
-      herd.style.setProperty('--lx', '2px');
-      setTimeout(() => herd.style.setProperty('--lx', '0px'), 1300);
-      oddo.react(1);
-      timer = window.setTimeout(hop, 4200 + Math.random() * 2500);
+      if (Math.random() < 0.5) oddo.react(1);
+      timer = window.setTimeout(hop, 5200 + Math.random() * 3000);
     };
     timer = window.setTimeout(hop, 2200);
   }

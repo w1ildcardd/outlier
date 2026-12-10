@@ -4,45 +4,57 @@
 // 2. A typed answer is normalised (case, accents, articles, punctuation, plurals, spaces) and
 //    matched against every canonical answer and alias: exact first, then a small typo allowance.
 // 3. Matched answers score by how many of the 1000 gave them (log scale). Valid answers that
-//    no one on the panel gave are UNICORNs. Anything not on the list is rejected, with a retry.
+//    no one on the panel gave reach the CORE. Anything not on the list is rejected, with a retry.
 // 4. Later (party / online), live counts get blended in: share = (seed + live) / (1000 + liveTotal).
 import type { PromptDef } from '../data/types.ts';
 
 export const PANEL = 1000;
 
-export type TierId = 'herd' | 'niche' | 'rare' | 'outlier' | 'unicorn';
+export type TierId = 'surface' | 'bedrock' | 'cavern' | 'crystal' | 'magma' | 'core';
 
 export interface Tier {
   id: TierId;
   name: string;
-  /** Lowest count (out of PANEL) that still lands in this tier; tiers checked top-down. */
+  /** Lowest count (out of PANEL) that still lands in this tier; tiers checked rarest-last. */
   min: number;
+  /** Highest count in this tier (for labels). */
+  max: number;
   color: string;
-  emoji: string;
+  /** Second colour for gradients (layer art, chips). */
+  deep: string;
+  /** Share-text square. */
+  square: string;
   blurb: string;
 }
 
-// Ordered common → rarest. Index doubles as "how far the reveal ladder climbs".
+// The word dives through the earth: common answers stop at the surface, the rarest reach the core.
+// Ordered common → rarest; the index is how many layers the dive breaks through.
 export const TIERS: Tier[] = [
-  { id: 'herd', name: 'HERD', min: 100, color: '#9aa6c4', emoji: '⬜', blurb: 'Everyone thought of that' },
-  { id: 'niche', name: 'NICHE', min: 30, color: '#35e8c6', emoji: '🟩', blurb: 'A fair few said it' },
-  { id: 'rare', name: 'RARE', min: 8, color: '#8f7dff', emoji: '🟪', blurb: 'Not many went there' },
-  { id: 'outlier', name: 'OUTLIER', min: 1, color: '#ff4fa3', emoji: '🟥', blurb: 'Almost nobody said that' },
-  { id: 'unicorn', name: 'UNICORN', min: 0, color: '#ffd84d', emoji: '🦄', blurb: 'Nobody on the panel said it' },
+  { id: 'surface', name: 'SURFACE', min: 120, max: 1000, color: '#a9b4cf', deep: '#5d6684', square: '⬜', blurb: 'Everyone said that' },
+  { id: 'bedrock', name: 'BEDROCK', min: 40, max: 119, color: '#3ee6c1', deep: '#137a6a', square: '🟩', blurb: 'Plenty of people said it' },
+  { id: 'cavern', name: 'CAVERN', min: 12, max: 39, color: '#9a86ff', deep: '#3d2a9e', square: '🟪', blurb: 'Not many went there' },
+  { id: 'crystal', name: 'CRYSTAL', min: 4, max: 11, color: '#62dcff', deep: '#1a64a8', square: '🟦', blurb: 'A rare find' },
+  { id: 'magma', name: 'MAGMA', min: 1, max: 3, color: '#ff7b2e', deep: '#b3200f', square: '🟧', blurb: 'Almost nobody said it' },
+  { id: 'core', name: 'CORE', min: 0, max: 0, color: '#ffd84d', deep: '#ff4d1a', square: '🟨', blurb: 'Nobody on the panel said it' },
 ];
 
 export function tierFor(count: number): Tier {
-  if (count <= 0) return TIERS[4];
-  if (count >= 100) return TIERS[0];
-  if (count >= 30) return TIERS[1];
-  if (count >= 8) return TIERS[2];
-  return TIERS[3];
+  for (let i = 0; i < TIERS.length - 1; i++) if (count >= TIERS[i].min) return TIERS[i];
+  return TIERS[TIERS.length - 1];
+}
+
+/** Saved rounds from round 1 used older tier names; map them onto the new layers. */
+const LEGACY: Record<string, TierId> = { herd: 'surface', niche: 'bedrock', rare: 'cavern', outlier: 'magma', unicorn: 'core' };
+export function tierById(id: string | null | undefined): Tier | null {
+  if (!id) return null;
+  const want = LEGACY[id] ?? id;
+  return TIERS.find((t) => t.id === want) ?? null;
 }
 
 export const UNICORN_POINTS = 150;
 export const MAX_POINTS = UNICORN_POINTS;
 
-/** Points for an answer given by `count` of the 1000-person panel. Log scale, 5..100, unicorn 150. */
+/** Points for an answer given by `count` of the 1000-person panel. Log scale, 5..100, core 150. */
 export function pointsFor(count: number): number {
   if (count <= 0) return UNICORN_POINTS;
   const p = Math.round(100 * (1 - Math.log10(count + 1) / 3));
@@ -199,49 +211,73 @@ export type Verdict =
       fuzzy: boolean;
     };
 
-export function judge(prompt: Prompt, typed: string): Verdict {
+/** Exact judging (case, plurals, accents, aliases forgiven). `fuzzy` also accepts near-misses. */
+export function judge(prompt: Prompt, typed: string, opts: { fuzzy?: boolean } = {}): Verdict {
   const t = typed.trim();
   if (!t) return { kind: 'empty' };
   if (t.length > 48) return { kind: 'invalid', typed: t, reason: 'Too long' };
   const k = keyOf(t);
-  if (!k || !/[a-z]/.test(k)) return { kind: 'invalid', typed: t, reason: 'Not a word' };
+  if (!k) return { kind: 'invalid', typed: t, reason: 'Not a word' };
 
   let entry: Entry | undefined;
   for (const v of keyVariants(t)) {
     entry = prompt.byKey.get(v);
     if (entry) break;
   }
+  // numbers are fine when they are real answers ("2048"), otherwise they are not a word
+  if (!entry && !/[a-z]/.test(k)) return { kind: 'invalid', typed: t, reason: 'Not a word' };
   let fuzzy = false;
-  if (!entry) {
-    const max = typoAllowance(k.length);
-    if (max > 0) {
-      let best: Entry | undefined;
-      let bestD = max + 1;
-      for (const [key, e] of prompt.byKey) {
-        if (typoAllowance(key.length) === 0) continue; // never fuzz onto short words
-        const d = editDistance(k, key, max);
-        if (d < bestD || (d === bestD && best && e.count > best.count)) {
-          best = e;
-          bestD = d;
-        }
-      }
-      if (best && bestD <= max) {
-        entry = best;
-        fuzzy = true;
-      }
-    }
+  if (!entry && opts.fuzzy) {
+    entry = suggest(prompt, t) ?? undefined;
+    fuzzy = !!entry;
   }
   if (!entry) return { kind: 'invalid', typed: t, reason: 'Not on our list' };
+  return verdictFor(prompt, entry, t, fuzzy);
+}
 
+export function verdictFor(prompt: Prompt, entry: Entry, typed: string, fuzzy = false): Extract<Verdict, { kind: 'valid' }> {
   const count = Math.round((entry.count / prompt.total) * PANEL);
-  return {
-    kind: 'valid',
-    typed: t,
-    entry,
-    count,
-    share: count / PANEL,
-    tier: tierFor(count),
-    points: pointsFor(count),
-    fuzzy,
-  };
+  return { kind: 'valid', typed, entry, count, share: count / PANEL, tier: tierFor(count), points: pointsFor(count), fuzzy };
+}
+
+/** How far a misspelling may be from a real answer and still get a "did you mean". */
+export function suggestAllowance(len: number): number {
+  if (len <= 3) return 0;
+  if (len === 4) return 1;
+  if (len <= 6) return 2;
+  if (len <= 10) return 3;
+  return Math.floor(len * 0.3);
+}
+
+/**
+ * Closest real answer to a misspelled one ("turkis" → turkish, "sikhimese" → sikkimese), or null.
+ * Only near-misses: the whole word is compared (not a prefix), so it never hands out answers for
+ * half-typed words. Ties go to the answer more people gave.
+ */
+export function suggest(prompt: Prompt, typed: string): Entry | null {
+  const variants = keyVariants(typed);
+  const k = variants[0];
+  if (!k) return null;
+  for (const v of variants) {
+    const e = prompt.byKey.get(v);
+    if (e) return e;
+  }
+  const max = suggestAllowance(k.length);
+  if (!max) return null;
+  let best: Entry | null = null;
+  let bestD = max + 1;
+  for (const [key, e] of prompt.byKey) {
+    if (key.length <= 3) continue;
+    const d = Math.min(...variants.map((v) => editDistance(v, key, max)));
+    if (d > max) continue;
+    // bigger corrections must at least start with the same letter
+    if (d >= 2 && key[0] !== k[0]) continue;
+    // a correction may not change more than ~40% of the shorter word
+    if (d > Math.max(1, Math.floor(Math.min(k.length, key.length) * 0.4))) continue;
+    if (d < bestD || (d === bestD && best && e.count > best.count)) {
+      best = e;
+      bestD = d;
+    }
+  }
+  return best;
 }

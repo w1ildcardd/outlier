@@ -102,7 +102,7 @@ export function openSettings(onChange?: () => void) {
 }
 
 export function openHowTo() {
-  const examples = [150, 40, 12, 3, 0];
+  const examples = [200, 60, 20, 6, 2, 0];
   drawer('How to play', [
     h(
       'div.howto',
@@ -111,8 +111,8 @@ export function openHowTo() {
         'ol',
         {},
         h('li', {}, h('b.n', {}, '1'), h('p', { html: '<strong>Five prompts a day.</strong> Same five for everyone, like "Name a fruit".' })),
-        h('li', {}, h('b.n', {}, '2'), h('p', { html: '<strong>Type one answer.</strong> It has to be real. Not on our list? Try another before time runs out.' })),
-        h('li', {}, h('b.n', {}, '3'), h('p', { html: "<strong>We asked 1,000 people first.</strong> The fewer who said what you said, the more you score. Nobody said it? That's a <strong>UNICORN</strong>." })),
+        h('li', {}, h('b.n', {}, '2'), h('p', { html: '<strong>Type one answer.</strong> It has to be real. Small typos are fine: press Enter and we’ll ask <em>did you mean…?</em>, press Enter again to send.' })),
+        h('li', {}, h('b.n', {}, '3'), h('p', { html: "<strong>We asked 1,000 people first.</strong> The fewer who said what you said, the deeper your word dives and the more you score. Nobody said it? It hits the molten <strong>CORE</strong>." })),
       ),
     ),
     h(
@@ -123,10 +123,17 @@ export function openHowTo() {
           'div',
           { style: { '--c': t.color } },
           h('b', {}, t.name),
-          h('span', {}, i === 4 ? '0 of 1,000' : i === 0 ? '100+ of 1,000' : `${t.min}–${TIERS[i - 1].min - 1} of 1,000`),
-          h('em', {}, i === 4 ? `${UNICORN_POINTS}` : `~${pointsFor(examples[i])}`),
+          h('span', {}, t.id === 'core' ? 'nobody said it' : t.id === 'surface' ? `${t.min}+ of 1,000` : `${t.min}–${t.max} of 1,000`),
+          h('em', {}, t.id === 'core' ? `${UNICORN_POINTS}` : `~${pointsFor(examples[i])}`),
         ),
       ),
+    ),
+    h(
+      'div.credits',
+      {},
+      h('b', {}, 'Credits'),
+      h('p', {}, 'Sound effects by Helton Yan (CC BY 4.0). Music by Abstraction. More sounds by Kenney, Chequered Ink, Kronbits, Shapeforms Audio and FilmCow.'),
+      h('p', {}, 'Oddo art made with ChatGPT. Icons by Lucide. Animation by GSAP.'),
     ),
   ]);
 }

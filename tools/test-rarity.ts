@@ -1,6 +1,7 @@
 // Rarity engine + dataset checks. Run: npm test
 import { ALL_PROMPTS } from '../src/data/index.ts';
-import { compile, judge, keyOf, pointsFor, tierFor } from '../src/core/rarity.ts';
+import { compile, judge, keyOf, pointsFor, suggest, tierFor } from '../src/core/rarity.ts';
+import * as lucide from 'lucide';
 
 let fails = 0;
 const ok = (cond: boolean, msg: string) => {
@@ -41,9 +42,16 @@ ok(keyOf('Crème Brûlée') === 'cremebrulee', 'keyOf strips accents');
 // matching
 const fruit = P('fruit');
 ok(valid(fruit, 'Apples')?.entry.display === 'apple', 'plural apples → apple');
-ok(valid(fruit, 'banan')?.entry.display === 'banana', 'typo banan → banana');
+ok(judge(fruit, 'banan').kind === 'invalid', 'typos are not silently accepted');
+ok(suggest(fruit, 'banan')?.display === 'banana', 'did you mean: banan → banana');
+ok(valid(fruit, 'banan')?.entry.display === undefined, 'exact judge only');
 ok(valid(fruit, 'BANANA')?.entry.display === 'banana', 'case');
-ok(valid(fruit, 'strawbery')?.entry.display === 'strawberry', 'typo strawbery');
+ok(suggest(fruit, 'strawbery')?.display === 'strawberry', 'did you mean: strawbery');
+const lang = P('language');
+ok(suggest(lang, 'turkis')?.display === 'turkish', 'did you mean: turkis → turkish');
+ok(suggest(lang, 'sikhimese') !== null, 'did you mean: sikhimese → ' + suggest(lang, 'sikhimese')?.display);
+ok(suggest(lang, 'tur') === null, 'no suggestions for half-typed words');
+ok(suggest(fruit, 'qwerty') === null, 'no suggestion for junk');
 ok(valid(fruit, 'raspberries')?.entry.display === 'raspberry', 'ies → y');
 ok(judge(fruit, 'car').kind === 'invalid', 'car is not a fruit');
 ok(judge(fruit, 'fruit').kind === 'invalid', 'the prompt word itself is not an answer');
@@ -54,11 +62,12 @@ const country = P('country');
 ok(valid(country, 'USA')?.entry === valid(country, 'United States of America')?.entry, 'country aliases');
 
 // scoring
-ok(pointsFor(0) === 150 && tierFor(0).id === 'unicorn', 'unicorn');
-ok(tierFor(1).id === 'outlier' && tierFor(7).id === 'outlier', 'outlier band');
-ok(tierFor(8).id === 'rare' && tierFor(29).id === 'rare', 'rare band');
-ok(tierFor(30).id === 'niche' && tierFor(99).id === 'niche', 'niche band');
-ok(tierFor(100).id === 'herd', 'herd band');
+ok(pointsFor(0) === 150 && tierFor(0).id === 'core', 'core');
+ok(tierFor(1).id === 'magma' && tierFor(3).id === 'magma', 'magma band');
+ok(tierFor(4).id === 'crystal' && tierFor(11).id === 'crystal', 'crystal band');
+ok(tierFor(12).id === 'cavern' && tierFor(39).id === 'cavern', 'cavern band');
+ok(tierFor(40).id === 'bedrock' && tierFor(119).id === 'bedrock', 'bedrock band');
+ok(tierFor(120).id === 'surface' && tierFor(900).id === 'surface', 'surface band');
 let prev = Infinity;
 for (let c = 1; c <= 1000; c++) {
   const p = pointsFor(c);

@@ -1,31 +1,33 @@
 import gsap from 'gsap';
-import { Share2, Shuffle, House } from 'lucide';
-import { MAX_POINTS, TIERS } from '../core/rarity.ts';
+import { Share2, Shuffle, House, Mountain, Shovel, Pickaxe, Gem, WandSparkles, Minus } from 'lucide';
+import { MAX_POINTS, tierById } from '../core/rarity.ts';
 import { SET_SIZE } from '../core/daily.ts';
 import { duckMusic, play } from '../core/audio.ts';
 import type { RoundRecord } from '../core/store.ts';
 import { ALL_PROMPTS } from '../data/index.ts';
 import { button, h, icon, reduced } from '../ui/dom.ts';
-import { burst, countUp, unicornRain } from '../ui/fx.ts';
+import { burst, countUp } from '../ui/fx.ts';
+import { fx } from '../ui/particles.ts';
+import { iconFor } from '../data/icons.ts';
 import { Oddo } from '../ui/mascot.ts';
-import { wait } from '../ui/crowd.ts';
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 import type { Screen } from '../main.ts';
 
 export const MAX_SCORE = MAX_POINTS * SET_SIZE;
 
 export const RANKS = [
-  { min: 0, name: 'SHEEP', line: 'Baa. You think like everyone.', color: '#9aa6c4', emoji: '🐑' },
-  { min: 150, name: 'CROWD PLEASER', line: 'Safe picks, solid day.', color: '#35e8c6', emoji: '🙂' },
-  { min: 300, name: 'FREE THINKER', line: 'You went your own way.', color: '#8f7dff', emoji: '💭' },
-  { min: 450, name: 'WILD CARD', line: 'Nobody saw that coming.', color: '#ff4fa3', emoji: '🃏' },
-  { min: 600, name: 'TRUE OUTLIER', line: 'One of a kind. The panel is baffled.', color: '#ffd84d', emoji: '✨' },
+  { min: 0, name: 'SURFACE DWELLER', line: 'You think like everyone. Dig deeper!', color: '#a9b4cf', icon: Mountain },
+  { min: 150, name: 'DIGGER', line: 'Safe picks, solid day.', color: '#3ee6c1', icon: Shovel },
+  { min: 300, name: 'SPELUNKER', line: 'You went your own way.', color: '#9a86ff', icon: Pickaxe },
+  { min: 450, name: 'GEM HUNTER', line: 'Rare finds all over the place.', color: '#62dcff', icon: Gem },
+  { min: 600, name: 'MAGMA MAGE', line: 'One of a kind. The panel is baffled.', color: '#ffb347', icon: WandSparkles },
 ];
 export const rankFor = (score: number) => [...RANKS].reverse().find((r) => score >= r.min)!;
 
 export function shareText(day: number | null, score: number, rounds: RoundRecord[]): string {
   const rank = rankFor(score);
-  const row = rounds.map((r) => (r.tier ? TIERS.find((t) => t.id === r.tier)!.emoji : '⬛')).join('');
-  return `OUTLIER ${day ? '#' + day : 'practice'} · ${score}/${MAX_SCORE}\n${row}\n${rank.emoji} ${rank.name}`;
+  const row = rounds.map((r) => tierById(r.tier)?.square ?? '⬛').join('');
+  return `OUTLIER ${day ? '#' + day : 'practice'} · ${score}/${MAX_SCORE}\n${row}\n${rank.name}`;
 }
 
 function gaugeSvg() {
@@ -78,20 +80,20 @@ export function resultsScreen(
   const gaugeWrap = h('div', { html: gaugeSvg() });
   const needle = gaugeWrap.querySelector('.needle') as SVGGElement;
   gsap.set(needle, { svgOrigin: '150 150', rotation: -90 });
-  const rankEl = h('div.rank', { style: { '--c': rank.color } }, `${rank.emoji} ${rank.name}`, h('small', {}, rank.line));
+  const rankEl = h('div.rank', { style: { '--c': rank.color } }, h('span.rank-name', {}, icon(rank.icon, 34), rank.name), h('small', {}, rank.line));
 
-  const emo = (id: string) => ALL_PROMPTS.find((p) => p.id === id)?.emoji ?? '❔';
+  const emo = (id: string) => icon(ALL_PROMPTS.find((p) => p.id === id) ? iconFor(ALL_PROMPTS.find((p) => p.id === id)!.icon) : Minus, 20);
   const rows = h(
     'div.rows',
     {},
     ...data.rounds.map((r) => {
-      const t = r.tier ? TIERS.find((x) => x.id === r.tier)! : null;
+      const t = tierById(r.tier);
       return h(
         'div.rrow',
         { style: { '--c': t?.color ?? 'rgba(255,255,255,.35)' } },
         h('span.emo', {}, emo(r.promptId)),
         h('div', {}, h('div.q', {}, r.prompt), h('div', { class: 'a' + (r.answer ? '' : ' none') }, r.answer ?? (r.typed ? `“${r.typed}” · not on list` : 'no answer'))),
-        h('div.tag', {}, h('b', {}, String(r.points)), t ? h('span', { class: 'chip' + (t.id === 'unicorn' ? ' unicorn' : '') }, t.name) : h('span.chip', { style: { '--c': 'rgba(255,255,255,.3)' } }, 'MISS')),
+        h('div.tag', {}, h('b', {}, String(r.points)), t ? h('span', { class: 'chip ' + t.id }, t.name) : h('span.chip', { style: { '--c': 'rgba(255,255,255,.3)' } }, 'MISS')),
       );
     }),
   );
@@ -109,8 +111,8 @@ export function resultsScreen(
   const home = button([icon(House), 'Home'], 'ghost', nav.home);
 
   const oddo = new Oddo();
-  oddo.el.style.width = '96px';
-  oddo.el.style.margin = '0 auto -6px';
+  oddo.el.style.width = '150px';
+  oddo.el.style.margin = '0 auto -10px';
 
   const nextSet = h('div.next-set');
   let clock = 0;
@@ -151,9 +153,11 @@ export function resultsScreen(
     play('rank');
     duckMusic(1800);
     gsap.fromTo(rankEl, { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.2)' });
-    oddo.react(Math.min(4, level));
-    if (level >= 4) unicornRain();
-    else if (level >= 2) burst([rank.color, '#ffffff', '#ffd84d'], level >= 3 ? 3 : 2, { x: 0.5, y: 0.35 });
+    oddo.react(level === 0 ? 0 : level + 1);
+    if (level >= 4) {
+      fx.lavaSplash(innerWidth / 2, innerHeight, 140);
+      burst([rank.color, '#ffd84d', '#ff7b2e', '#ffffff'], 3, { x: 0.5, y: 0.35 });
+    } else if (level >= 2) burst([rank.color, '#ffffff', '#ffd84d'], level >= 3 ? 3 : 2, { x: 0.5, y: 0.35 });
   };
   requestAnimationFrame(() => void show());
 
