@@ -112,7 +112,8 @@ export function openHowTo() {
         {},
         h('li', {}, h('b.n', {}, '1'), h('p', { html: '<strong>Five prompts a day.</strong> Same five for everyone, like "Name a fruit".' })),
         h('li', {}, h('b.n', {}, '2'), h('p', { html: '<strong>Type one answer.</strong> It has to be real. Small typos are fine: press Enter and we’ll ask <em>did you mean…?</em>, press Enter again to send.' })),
-        h('li', {}, h('b.n', {}, '3'), h('p', { html: "<strong>We asked 1,000 people first.</strong> The fewer who said what you said, the deeper your word dives and the more you score. Nobody said it? It hits the molten <strong>CORE</strong>." })),
+        h('li', {}, h('b.n', {}, '3'), h('p', { html: "<strong>The more obscure, the deeper.</strong> We asked 1,000 people first: the fewer who said yours, the deeper it dives. Answers nobody on the panel gave are rated by how widely known they are (how many Wikipedia languages cover them). Only truly obscure ones reach the molten <strong>CORE</strong>." })),
+        h('li', {}, h('b.n', {}, '4'), h('p', { html: '<strong>Not on our list?</strong> We check Wikipedia. If it really fits the prompt, it counts, and the game learns it.' })),
       ),
     ),
     h(
@@ -123,7 +124,7 @@ export function openHowTo() {
           'div',
           { style: { '--c': t.color } },
           h('b', {}, t.name),
-          h('span', {}, t.id === 'core' ? 'nobody said it' : t.id === 'surface' ? `${t.min}+ of 1,000` : `${t.min}–${t.max} of 1,000`),
+          h('span', {}, t.id === 'core' ? 'almost nobody knows it' : t.id === 'surface' ? `${t.min}+ of 1,000` : `${t.min}–${t.max} of 1,000`),
           h('em', {}, t.id === 'core' ? `${UNICORN_POINTS}` : `~${pointsFor(examples[i])}`),
         ),
       ),
@@ -132,8 +133,8 @@ export function openHowTo() {
       'div.credits',
       {},
       h('b', {}, 'Credits'),
-      h('p', {}, 'Sound effects by Helton Yan (CC BY 4.0). Music by Abstraction. More sounds by Kenney, Chequered Ink, Kronbits, Shapeforms Audio and FilmCow.'),
-      h('p', {}, 'Oddo art made with ChatGPT. Icons by Lucide. Animation by GSAP.'),
+      h('p', {}, 'Sound effects by Helton Yan (CC BY 4.0). Music by Abstraction. More sounds by Kenney and Chequered Ink (CC0).'),
+      h('p', {}, 'Oddo art made with ChatGPT. Icons by Lucide. Animation by GSAP. Obscurity ratings from Wikipedia.'),
     ),
   ]);
 }

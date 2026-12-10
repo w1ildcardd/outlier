@@ -30,12 +30,12 @@ export interface Tier {
 // The word dives through the earth: common answers stop at the surface, the rarest reach the core.
 // Ordered common → rarest; the index is how many layers the dive breaks through.
 export const TIERS: Tier[] = [
-  { id: 'surface', name: 'SURFACE', min: 120, max: 1000, color: '#a9b4cf', deep: '#5d6684', square: '⬜', blurb: 'Everyone said that' },
-  { id: 'bedrock', name: 'BEDROCK', min: 40, max: 119, color: '#3ee6c1', deep: '#137a6a', square: '🟩', blurb: 'Plenty of people said it' },
-  { id: 'cavern', name: 'CAVERN', min: 12, max: 39, color: '#9a86ff', deep: '#3d2a9e', square: '🟪', blurb: 'Not many went there' },
-  { id: 'crystal', name: 'CRYSTAL', min: 4, max: 11, color: '#62dcff', deep: '#1a64a8', square: '🟦', blurb: 'A rare find' },
-  { id: 'magma', name: 'MAGMA', min: 1, max: 3, color: '#ff7b2e', deep: '#b3200f', square: '🟧', blurb: 'Almost nobody said it' },
-  { id: 'core', name: 'CORE', min: 0, max: 0, color: '#ffd84d', deep: '#ff4d1a', square: '🟨', blurb: 'Nobody on the panel said it' },
+  { id: 'surface', name: 'SURFACE', min: 120, max: 1000, color: '#aab3bd', deep: '#59626d', square: '⬜', blurb: 'Everyone’s first thought' },
+  { id: 'bedrock', name: 'BEDROCK', min: 40, max: 119, color: '#47c99c', deep: '#16654f', square: '🟩', blurb: 'A common pick' },
+  { id: 'cavern', name: 'CAVERN', min: 12, max: 39, color: '#4f9dff', deep: '#1c4c8c', square: '🟦', blurb: 'Off the beaten path' },
+  { id: 'crystal', name: 'CRYSTAL', min: 4, max: 11, color: '#8ce9ff', deep: '#2a7d94', square: '💎', blurb: 'A rare find' },
+  { id: 'magma', name: 'MAGMA', min: 1, max: 3, color: '#ff7a2f', deep: '#b3200f', square: '🟧', blurb: 'Seriously obscure' },
+  { id: 'core', name: 'CORE', min: 0, max: 0, color: '#ffd24a', deep: '#ff4d1a', square: '🟨', blurb: 'Legendary obscurity' },
 ];
 
 export function tierFor(count: number): Tier {
@@ -136,6 +136,49 @@ export interface Entry {
   display: string;
   count: number;
   keys: string[];
+  /** Not said by the panel: `count` is an obscurity estimate, not a panel count. */
+  tail?: boolean;
+  /** Learned from a player's answer and checked against the encyclopedia. */
+  learned?: boolean;
+}
+
+// ---------------------------------------------------------------- obscurity of unsaid answers
+//
+// Answers the panel never gave are not automatically CORE: "battle of hastings" is unsaid but
+// famous. Their obscurity comes from how many Wikipedia language editions cover the thing
+// (tools/fame.mjs writes src/data/fame.ts). The estimate is "how many in 1000 would say it":
+//   80+ languages → 6 (CRYSTAL) · 40+ → 4 (CRYSTAL) · 15+ → 2 (MAGMA) · 6+ → 1 (MAGMA)
+//   an article in fewer than 6 languages → 0 (CORE: truly obscure)
+//   no clear article (phrases, ambiguous names) → 1 (MAGMA)
+export const DEFAULT_TAIL = 1;
+export function estimateFromLangs(langs: number | null): number {
+  if (langs == null) return DEFAULT_TAIL;
+  if (langs >= 80) return 6;
+  if (langs >= 40) return 4;
+  if (langs >= 15) return 2;
+  if (langs >= 6) return 1;
+  return 0;
+}
+
+let fameTable: Record<string, string> = {};
+const fameParsed = new Map<string, Map<string, number>>();
+/** Install the generated fame table: { promptId: "key:est,key:est" } (only non-default ones). */
+export function setFame(t: Record<string, string>) {
+  fameTable = t;
+  fameParsed.clear();
+  cache.clear();
+}
+function fameFor(id: string): Map<string, number> {
+  let m = fameParsed.get(id);
+  if (!m) {
+    m = new Map();
+    for (const pair of (fameTable[id] ?? '').split(',')) {
+      const i = pair.lastIndexOf(':');
+      if (i > 0) m.set(pair.slice(0, i), Number(pair.slice(i + 1)));
+    }
+    fameParsed.set(id, m);
+  }
+  return m;
 }
 
 export interface Prompt {
@@ -175,8 +218,14 @@ export function compile(def: PromptDef): Prompt {
   const entries: Entry[] = [];
   // Exact names win over plural-stripped variants of other names. An entry that shares a key
   // with an earlier one ("golden doodle" / "goldendoodle") is the same answer: merge it.
-  for (const e of [...parseList(def.answers, true), ...parseList(def.tail, false)]) {
+  const fame = fameFor(def.id);
+  const tail = parseList(def.tail, false).map((e) => ({ ...e, tail: true, count: fame.get(e.keys[0]) ?? DEFAULT_TAIL }));
+  for (const e of [...parseList(def.answers, true), ...tail]) {
     const owner = e.keys.map((k) => byKey.get(k)).find(Boolean);
+    if (owner && e.tail) {
+      for (const k of e.keys) if (!byKey.has(k)) (byKey.set(k, owner), owner.keys.push(k));
+      continue;
+    }
     if (owner) {
       owner.count += e.count;
       for (const k of e.keys) if (!byKey.has(k)) (byKey.set(k, owner), owner.keys.push(k));
@@ -187,11 +236,57 @@ export function compile(def: PromptDef): Prompt {
   }
   for (const e of entries)
     for (const k of e.keys) for (const v of keyVariants(k)) if (!byKey.has(v)) byKey.set(v, e);
-  const top = entries.filter((e) => e.count > 0).sort((a, b) => b.count - a.count);
+  const top = entries.filter((e) => !e.tail && e.count > 0).sort((a, b) => b.count - a.count);
   const total = top.reduce((s, e) => s + e.count, 0) || PANEL;
   const p: Prompt = { def, entries, byKey, top, total };
   cache.set(def.id, p);
+  for (const l of learnedFor(def.id)) addLearned(p, l.display, l.est, l.typed ? [l.typed] : []);
   return p;
+}
+
+// ---------------------------------------------------------------- learned answers
+// Answers players typed that were not on the list but checked out against the encyclopedia.
+// The store (src/core/learn.ts) persists them; compile() folds them back in.
+let learnedFor: (id: string) => { display: string; est: number; typed?: string }[] = () => [];
+export function setLearnedSource(f: typeof learnedFor) {
+  learnedFor = f;
+}
+
+/** Add a verified new answer to a compiled prompt. Returns its entry. */
+export function addLearned(p: Prompt, display: string, est: number, aliases: string[] = []): Entry {
+  const keys = [...new Set([display, ...aliases].map(keyOf).filter(Boolean))];
+  const have = keys.map((k) => p.byKey.get(k)).find(Boolean);
+  if (have) {
+    for (const k of keys) if (!p.byKey.has(k)) p.byKey.set(k, have);
+    return have;
+  }
+  const e: Entry = { display: clean(display), count: est, keys, tail: true, learned: true };
+  p.entries.push(e);
+  for (const k of keys) for (const v of keyVariants(k)) if (!p.byKey.has(v)) p.byKey.set(v, e);
+  return e;
+}
+
+/** Points range of a tier, as text: "+80?90", or "+150" for CORE. */
+export function tierPointsText(t: Tier): string {
+  if (t.id === 'core') return `+${UNICORN_POINTS}`;
+  const lo = pointsFor(Math.min(t.max, PANEL)), hi = pointsFor(t.min);
+  return lo === hi ? `+${hi}` : `+${lo}?${hi}`;
+}
+
+/** Example answers for each tier (for "what was worth what"), rarest tiers padded from the tail. */
+export function examplesByTier(p: Prompt, per = 3): { tier: Tier; items: { display: string; points: number }[] }[] {
+  const scored = p.entries.map((e) => {
+    const count = e.tail ? e.count : Math.round((e.count / p.total) * PANEL);
+    return { e, count, tier: tierFor(count), points: pointsFor(count) };
+  });
+  return TIERS.map((t) => {
+    const inTier = scored.filter((s) => s.tier === t);
+    // common tiers: the best-known first; rare tiers: a spread so it's not always the same three
+    inTier.sort((a, b) => b.count - a.count || a.e.display.localeCompare(b.e.display));
+    const step = Math.max(1, Math.floor(inTier.length / per));
+    const pick = t.id === 'surface' || t.id === 'bedrock' ? inTier.slice(0, per) : Array.from({ length: Math.min(per, inTier.length) }, (_, i) => inTier[i * step]);
+    return { tier: t, items: pick.map((s) => ({ display: s.e.display, points: s.points })) };
+  });
 }
 
 // ---------------------------------------------------------------- judging
@@ -236,7 +331,8 @@ export function judge(prompt: Prompt, typed: string, opts: { fuzzy?: boolean } =
 }
 
 export function verdictFor(prompt: Prompt, entry: Entry, typed: string, fuzzy = false): Extract<Verdict, { kind: 'valid' }> {
-  const count = Math.round((entry.count / prompt.total) * PANEL);
+  // panel answers are scaled to exactly PANEL people; tail/learned counts are already per PANEL
+  const count = entry.tail ? entry.count : Math.round((entry.count / prompt.total) * PANEL);
   return { kind: 'valid', typed, entry, count, share: count / PANEL, tier: tierFor(count), points: pointsFor(count), fuzzy };
 }
 

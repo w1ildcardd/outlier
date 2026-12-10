@@ -28,8 +28,10 @@ export class Shaft {
   private y = 0;
   private cam = 0;
   private stops: (() => void)[] = [];
-  /** Page-wide darkening element owned by the screen (darkens everything except the shaft). */
-  pageVeil: HTMLElement | null = null;
+  /** Screen overlay (question, answer box) that fades back while the word dives. */
+  dim: HTMLElement | null = null;
+  /** Where the camera keeps the word, as a fraction of the screen height. */
+  focus = 0.46;
 
   constructor() {
     this.world = h('div.shaft-world');
@@ -39,7 +41,7 @@ export class Shaft {
         'div.layer',
         { class: `layer l-${t.id}`, style: { '--c': t.color, '--d': t.deep } },
         h('div.layer-decor', { html: DECOR[t.id] }),
-        h('div.layer-label', {}, h('b', {}, t.name), h('span', {}, i === 5 ? 'nobody said it' : i === 0 ? `${t.min}+ of 1,000` : `${t.min}–${t.max} of 1,000`)),
+        h('div.layer-label', {}, h('b', {}, t.name), h('span', {}, i === 5 ? 'almost nobody knows it' : i === 0 ? `${t.min}+ of 1,000` : `${t.min}–${t.max} of 1,000`)),
         h('div.layer-edge'),
       );
       this.layers.push(layer);
@@ -55,7 +57,9 @@ export class Shaft {
 
   // geometry (px), read from the live size so it works at any screen size
   private get vh() { return this.el.clientHeight || 420; }
-  private get sky() { return Math.round(this.vh * 0.42); }
+  /** How much of the screen is sky above the surface. */
+  skyFrac = 0.42;
+  private get sky() { return Math.round(this.vh * this.skyFrac); }
   private get lh() { return Math.round(this.vh * 0.6); }
   private top(i: number) { return this.sky + i * this.lh; }
 
@@ -66,7 +70,7 @@ export class Shaft {
 
   private follow = () => {
     const maxCam = this.top(TIERS.length) - this.vh;
-    const target = Math.max(0, Math.min(maxCam, this.y - this.vh * 0.46));
+    const target = Math.max(0, Math.min(maxCam, this.y - this.vh * this.focus));
     this.cam += (target - this.cam) * (reduced() ? 1 : 0.22);
     gsap.set(this.world, { y: -this.cam });
     gsap.set(this.probe, { y: this.y });
@@ -77,21 +81,21 @@ export class Shaft {
     this.stops = [];
     gsap.ticker.remove(this.follow);
     this.layout();
-    this.y = this.sky * 0.4;
+    this.y = this.sky * 0.8;
     this.cam = 0;
     gsap.set(this.world, { y: 0 });
     gsap.set(this.probe, { y: this.y, opacity: 0 });
     this.probe.className = 'probe';
     this.layers.forEach((l) => l.classList.remove('passed', 'here'));
     gsap.set(this.veil, { opacity: 0 });
-    if (this.pageVeil) gsap.set(this.pageVeil, { opacity: 0 });
+    if (this.dim) gsap.set(this.dim, { opacity: 1 });
     this.el.classList.remove('hot', 'molten');
   }
 
   private darken(level: number, d = 0.5) {
     const v = [0, 0.12, 0.26, 0.4, 0.52, 0.62][level] ?? 0.62;
-    gsap.to(this.veil, { opacity: v * 0.5, duration: d });
-    if (this.pageVeil) gsap.to(this.pageVeil, { opacity: v, duration: d });
+    gsap.to(this.veil, { opacity: v * 1.3, duration: d });
+    if (this.dim) gsap.to(this.dim, { opacity: 1 - v * 0.9, duration: d });
   }
 
   private probeRect() {
@@ -107,7 +111,7 @@ export class Shaft {
     if (reduced()) return;
     play('rumble', { vol: 0.5 + seconds });
     const r = this.probeRect();
-    fx.dust(r.left + r.width / 2, r.bottom, '#d8cfff', 8);
+    fx.dust(r.left + r.width / 2, r.bottom, '#d9cbb5', 8);
     await gsap.fromTo(this.probe, { x: -3 }, { x: 3, duration: 0.05, repeat: Math.round(seconds / 0.05), yoyo: true, ease: 'none', onComplete: () => { gsap.set(this.probe, { x: 0 }); } });
   }
 
@@ -119,7 +123,7 @@ export class Shaft {
     this.layers[i - 1]?.classList.add('passed');
     this.layers[i].classList.add('here');
     play('crack', { rate: 1.1 - i * 0.05 });
-    fx.debris(x, yb, [t.deep, t.color, '#2a2240'], 18 + i * 6);
+    fx.debris(x, yb, [t.deep, t.color, '#1c1a17'], 18 + i * 6);
     if (i >= 3) fx.sparks(x, yb, [t.color, '#ffffff'], 16 + i * 4);
     const edge = this.layers[i].querySelector('.layer-edge') as HTMLElement;
     gsap.fromTo(edge, { opacity: 1, scaleX: 0.2 }, { opacity: 0, scaleX: 1.4, duration: 0.6, ease: 'expo.out' });
@@ -209,20 +213,30 @@ export class Shaft {
         break;
       case 5: {
         this.el.classList.add('hot', 'molten');
-        this.stops.push(fx.embers(shaftRect, 50, ['#fff3b0', '#ffd84d', '#ff9a2e', '#ff5a1a']));
+        this.stops.push(fx.embers(shaftRect, 50, ['#fff3b0', '#ffd24a', '#ff9a2e', '#ff5a1a']));
         fx.lavaSplash(x, y, 120);
-        fx.sparks(x, y, ['#fff3b0', '#ffd84d'], 70);
+        fx.sparks(x, y, ['#fff3b0', '#ffd24a'], 70);
         shake(shakeRoot, 11, 0.7);
         break;
       }
     }
   }
 
+  /** Black out the world (CORE build-up); `undim` brings the overlay and world back. */
+  blackout(opacity = 0.95, d = 0.25) {
+    gsap.to(this.veil, { opacity, duration: d });
+    if (this.dim) gsap.to(this.dim, { opacity: 0.1, duration: d });
+  }
+  undim(delay = 0.4) {
+    gsap.to(this.veil, { opacity: 0.25, duration: 0.8, delay });
+    if (this.dim) gsap.to(this.dim, { opacity: 1, duration: 0.5, delay });
+  }
+
   /** Full-screen embers while the molten core erupts (stops itself). */
   eruptionEmbers(ms = 2200) {
     const stop = stream(140, () => ({
       x: Math.random() * innerWidth, y: innerHeight + 10, count: 1,
-      colors: ['#fff3b0', '#ffd84d', '#ff9a2e', '#ff5a1a'], shape: 'ember', glow: true,
+      colors: ['#fff3b0', '#ffd24a', '#ff9a2e', '#ff5a1a'], shape: 'ember', glow: true,
       speed: [260, 620], angle: [255, 285], size: [2, 5], life: [1, 2], gravity: 120, drag: 0.5,
     }));
     setTimeout(stop, reduced() ? 300 : ms);

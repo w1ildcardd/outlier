@@ -6,6 +6,7 @@ import { bestScore, getDay, getProgress, streak } from '../core/store.ts';
 import { TIERS, pointsFor, UNICORN_POINTS } from '../core/rarity.ts';
 import { button, h, icon, reduced } from '../ui/dom.ts';
 import { Oddo } from '../ui/mascot.ts';
+import { Shaft } from '../ui/shaft.ts';
 import { openHowTo, openSettings } from './drawer.ts';
 import type { Screen } from '../main.ts';
 
@@ -24,7 +25,7 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; mult
   const dateLabel = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
   const letters = 'OUTLIER'.split('').map((ch, i) => h(i === 4 ? 'span.odd' : 'span', {}, ch));
-  const logo = h('div.logo', {}, h('h1', { 'aria-label': 'Outlier' }, ...letters), h('p', { html: 'Say what <em>nobody</em> else would.' }));
+  const logo = h('div.logo', {}, h('h1', { 'aria-label': 'Outlier' }, ...letters), h('p', { html: 'Dig up the most <em>obscure</em> answer you can.' }));
 
   const oddo = new Oddo();
   oddo.glow('rgba(255,170,80,.45)');
@@ -66,13 +67,17 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; mult
     h('span.pill', {}, icon(Trophy, 16), 'Best ', h('b', {}, String(best))),
   );
 
+  // the same world as the game: sky, ridges and the rock layers, with Oddo on the grass
+  const world = new Shaft();
+  world.skyFrac = 0.6;
   const el = h(
     'div.screen.title',
     {},
+    h('div.title-bg', {}, world.el),
+    h('div.title-top', {}, h('span.pill', {}, `#${n}`), h('div.right', {}, how, soundBtn, gear)),
     h(
       'div.col',
       {},
-      h('div.title-top', {}, h('span.pill', {}, `#${n}`), h('div.right', {}, how, soundBtn, gear)),
       logo,
       hero,
       h('div.cta', {}, main, h('div.row', {}, practice, friends)),
@@ -98,10 +103,14 @@ export function titleScreen(nav: { daily: () => void; practice: () => void; mult
     timer = window.setTimeout(hop, 2200);
   }
 
+  // wide screens: Oddo stands on the horizon at the left, outside the menu column
+  if (innerWidth >= 1100) el.append(hero);
+  requestAnimationFrame(() => world.reset());
   return {
     el,
     focus: main,
     leave: () => {
+      world.destroy();
       window.clearTimeout(timer);
       anims.forEach((a) => a.kill());
       oddo.destroy();

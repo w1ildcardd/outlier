@@ -1,7 +1,7 @@
 // Drifting specks behind everything. Light: one canvas, ~60 dots, paused when hidden.
 import { settings } from '../core/store.ts';
 
-const COLORS = ['#ffd84d', '#ff4fa3', '#8f7dff', '#35e8c6', '#ffffff'];
+const COLORS = ['#ffd24a', '#ff6a5c', '#4f9dff', '#47c99c', '#ffffff'];
 
 export function initBackground(root: HTMLElement) {
   const c = document.createElement('canvas');

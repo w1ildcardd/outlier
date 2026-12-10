@@ -1,6 +1,6 @@
-import gsap from 'gsap';
+﻿import gsap from 'gsap';
 import { ArrowLeft, Users, Plus, LogIn, Copy, Crown, Heart, Check, Bomb, Trophy, Play, ArrowRight, Flame, Gem } from 'lucide';
-import { compile, tierById, type Prompt } from '../core/rarity.ts';
+import { compile, examplesByTier, tierPointsText, tierById, type Prompt } from '../core/rarity.ts';
 import { play, duckMusic, setMusic } from '../core/audio.ts';
 import { ALL_PROMPTS } from '../data/index.ts';
 import { iconFor } from '../data/icons.ts';
@@ -281,7 +281,15 @@ function roomScreen(o: { me: string; host: boolean; send: (i: Intent) => void; l
     card.querySelector('.timer')!.remove();
     const list = h('div.reveal-list');
     const nextBtn = o.host ? button(['Next round', icon(ArrowRight)], 'primary', () => o.send({ t: 'next' })) : h('div.waiting', {}, 'Next round soon…');
-    main.replaceChildren(h('div.phase', {}, card, h('h3.rv-h', {}, 'What everyone said'), list, nextBtn));
+    // what each depth was worth on this prompt, with example answers
+    const worth = h('div.worth');
+    if (prompt)
+      for (const { tier, items } of examplesByTier(prompt, 3))
+        worth.append(
+          h('div.wrow', { style: { '--c': tier.color } }, h('b', {}, tier.name), h('span', {}, items.map((x) => x.display).join(', ') || '—'),
+            h('em', {}, tierPointsText(tier))),
+        );
+    main.replaceChildren(h('div.phase', {}, card, h('h3.rv-h', {}, 'What everyone said'), list, nextBtn, h('h3.rv-h', {}, 'What was worth what'), worth));
     const best = Math.max(0, ...s.reveal.map((r) => r.points));
     s.reveal.forEach((r, i) => {
       const t = tierById(r.tier);
@@ -308,7 +316,7 @@ function roomScreen(o: { me: string; host: boolean; send: (i: Intent) => void; l
         if (r.points === best && best > 0 && i === s.reveal.length - 1) {
           later(350, () => {
             row.classList.add('best');
-            shockwave(row, t?.color ?? '#ffd84d', 4);
+            shockwave(row, t?.color ?? '#ffd24a', 4);
             oddo.react(Math.max(1, lvl));
           });
         }
@@ -352,7 +360,7 @@ function roomScreen(o: { me: string; host: boolean; send: (i: Intent) => void; l
       const chip = roster.querySelector(`[data-id="${pt.last.by}"]`) as HTMLElement | null;
       if (chip) flyText(`+${pt.last.points}`, orb, chip, t.color);
       const b = orb.getBoundingClientRect();
-      fx.sparks(b.left + b.width / 2, b.top + b.height / 2, [t.color, '#ffd84d', '#fff'], 30);
+      fx.sparks(b.left + b.width / 2, b.top + b.height / 2, [t.color, '#ffd24a', '#fff'], 30);
     }
   }
 
@@ -362,10 +370,10 @@ function roomScreen(o: { me: string; host: boolean; send: (i: Intent) => void; l
     box.enable(false);
     const b = (potatoOrb ?? main).getBoundingClientRect();
     play('potato_boom');
-    flash('#ff7b2e', 0.7);
+    flash('#ff7a2f', 0.7);
     shake(el, 12, 0.7);
     fx.lavaSplash(b.left + b.width / 2, b.top + b.height / 2, 120);
-    fx.debris(b.left + b.width / 2, b.top + b.height / 2, ['#3a1a10', '#ff7b2e', '#2a1446'], 40, false);
+    fx.debris(b.left + b.width / 2, b.top + b.height / 2, ['#3a1a10', '#ff7a2f', '#1c1a17'], 40, false);
     oddo.react(-1);
     const p = s.players.find((x) => x.id === pt.boomBy);
     const out = p && p.lives <= 0;
@@ -392,7 +400,7 @@ function roomScreen(o: { me: string; host: boolean; send: (i: Intent) => void; l
         'div.phase.final',
         {},
         h('div.crown', {}, icon(Crown, 54)),
-        h('h2.win-name', { style: { '--c': win?.color ?? '#ffd84d' } }, win ? win.name : 'Nobody'),
+        h('h2.win-name', { style: { '--c': win?.color ?? '#ffd24a' } }, win ? win.name : 'Nobody'),
         h('p.win-line', {}, s.mode === 'potato' ? 'Last one standing' : `wins with ${win?.score ?? 0} points`),
         h('div.standings', {}, ...order.map((p, i) => h('div.st', { style: { '--c': p.color } }, h('b.pos', {}, String(i + 1)), h('i.dot', {}, p.name[0].toUpperCase()), h('span', {}, p.name), h('b', {}, s.mode === 'potato' ? `${p.score} pts` : `${p.score}`), s.mode === 'rarest' ? h('small', {}, icon(Trophy, 13), ` ${p.wins}`) : h('small', {}, icon(Flame, 13), ` ${p.lives}`)))),
         again,
@@ -402,7 +410,7 @@ function roomScreen(o: { me: string; host: boolean; send: (i: Intent) => void; l
       const n = main.querySelector('.win-name')!;
       gsap.fromTo(n, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'elastic.out(1.1,0.45)' });
     }
-    fx.confetti(innerWidth / 2, innerHeight * 0.35, [win?.color ?? '#ffd84d', '#ffd84d', '#ffffff', '#ff7b2e'], 140);
+    fx.confetti(innerWidth / 2, innerHeight * 0.35, [win?.color ?? '#ffd24a', '#ffd24a', '#ffffff', '#ff7a2f'], 140);
   }
 
   function render(s: RoomState) {

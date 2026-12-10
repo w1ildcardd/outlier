@@ -14,7 +14,7 @@ export function initFx(root: HTMLElement) {
   fire = confetti.create(canvas, { resize: true, useWorker: true });
 }
 
-const RAINBOW = ['#ffd84d', '#ff4fa3', '#8f7dff', '#35e8c6', '#6ad8ff', '#ffffff'];
+const RAINBOW = ['#ffd24a', '#ff6a5c', '#4f9dff', '#47c99c', '#8ce9ff', '#ffffff'];
 
 export function burst(colors: string[], power: 1 | 2 | 3, origin = { x: 0.5, y: 0.45 }) {
   if (!fire) return;
@@ -116,6 +116,7 @@ export function flyText(text: string, from: HTMLElement, to: HTMLElement, color:
 export function countUp(el: HTMLElement, from: number, to: number, duration = 0.8, onTick?: () => void) {
   const o = { v: from };
   let last = from;
+  let lastTick = 0; // the tick sound is capped to ~12 a second, or it buzzes like a loop
   if (reduced()) {
     el.textContent = String(to);
     return gsap.to({}, { duration: 0 });
@@ -129,7 +130,11 @@ export function countUp(el: HTMLElement, from: number, to: number, duration = 0.
       if (v !== last) {
         last = v;
         el.textContent = String(v);
-        onTick?.();
+        const now = performance.now();
+        if (now - lastTick > 85) {
+          lastTick = now;
+          onTick?.();
+        }
       }
     },
   });

@@ -1,6 +1,6 @@
-// Rarity engine + dataset checks. Run: npm test
+﻿// Rarity engine + dataset checks. Run: npm test
 import { ALL_PROMPTS } from '../src/data/index.ts';
-import { compile, judge, keyOf, pointsFor, suggest, tierFor } from '../src/core/rarity.ts';
+import { addLearned, compile, estimateFromLangs, examplesByTier, judge, keyOf, pointsFor, setFame, suggest, tierFor } from '../src/core/rarity.ts';
 import * as lucide from 'lucide';
 
 let fails = 0;
@@ -73,6 +73,29 @@ for (let c = 1; c <= 1000; c++) {
   const p = pointsFor(c);
   ok(p <= prev, `points never rise with count (${c})`);
   prev = p;
+}
+
+// obscurity of unsaid answers: never CORE by default, CORE only when barely covered anywhere
+ok(estimateFromLangs(null) === 1 && estimateFromLangs(3) === 0 && estimateFromLangs(10) === 1, 'fame: none/few/some');
+ok(estimateFromLangs(20) === 2 && estimateFromLangs(50) === 4 && estimateFromLangs(150) === 6, 'fame: wider = commoner');
+{
+  const tailOnly = fruit.entries.find((e) => e.tail)!;
+  const v = valid(fruit, tailOnly.display)!;
+  ok(v.tier.id === 'magma', `unrated unsaid answer is MAGMA, not CORE (${tailOnly.display} → ${v.tier.id})`);
+  const k = keyOf(tailOnly.display);
+  setFame({ [fruit.def.id]: `${k}:0` });
+  const f2 = compile(ALL_PROMPTS.find((d) => d.id === fruit.def.id)!);
+  ok(valid(f2, tailOnly.display)?.tier.id === 'core', 'fame 0 makes it CORE');
+  setFame({ [fruit.def.id]: `${k}:6` });
+  const f3 = compile(ALL_PROMPTS.find((d) => d.id === fruit.def.id)!);
+  ok(valid(f3, tailOnly.display)?.tier.id === 'crystal', 'famous unsaid answer is only CRYSTAL');
+  // learned answers join the list and judge back
+  ok(judge(f3, 'zzfruitonia').kind === 'invalid', 'unknown before learning');
+  addLearned(f3, 'Zzfruitonia', 0, ['zz fruit']);
+  ok(valid(f3, 'zzfruitonia')?.tier.id === 'core' && valid(f3, 'zz fruit')?.entry.learned === true, 'learned answer counts');
+  const ex = examplesByTier(f3, 3);
+  ok(ex.length === 6 && ex[0].items.length >= 1 && ex[0].tier.id === 'surface' && ex[5].items.some((x) => x.display === 'zzfruitonia'), 'worth-what examples per tier');
+  setFame({});
 }
 
 const entries = ALL_PROMPTS.reduce((s, d) => s + compile(d).entries.length, 0);

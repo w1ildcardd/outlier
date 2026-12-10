@@ -184,11 +184,11 @@ export const fx = {
     burst({ x, y, count: n, colors, shape: 'shard', glow: true, speed: [200, 700], size: [2.5, 6], life: [0.6, 1.3], gravity: 700, drag: 1.4 });
   },
   lavaSplash(x: number, y: number, n = 70) {
-    burst({ x, y, count: n, colors: ['#ffd84d', '#ff9a2e', '#ff5a1a', '#ff2e12'], shape: 'dot', glow: true, speed: [250, 900], angle: [205, 335], size: [3, 8], life: [0.8, 1.6], gravity: 1400, drag: 0.5, spreadX: 40 });
+    burst({ x, y, count: n, colors: ['#ffd24a', '#ff9a2e', '#ff5a1a', '#ff2e12'], shape: 'dot', glow: true, speed: [250, 900], angle: [205, 335], size: [3, 8], life: [0.8, 1.6], gravity: 1400, drag: 0.5, spreadX: 40 });
     burst({ x, y, count: n / 2, colors: ['#fff3b0', '#ffb347'], shape: 'spark', glow: true, speed: [400, 1100], angle: [200, 340], size: [1.5, 3], life: [0.4, 0.9], gravity: 900 });
   },
   /** Rising embers across a rect, until stopped. */
-  embers(rect: () => DOMRect, rate = 30, colors = ['#ffb347', '#ff7b2e', '#ffd84d']) {
+  embers(rect: () => DOMRect, rate = 30, colors = ['#ffb347', '#ff7a2f', '#ffd24a']) {
     return stream(rate, () => {
       const b = rect();
       return { x: b.left + Math.random() * b.width, y: b.bottom - Math.random() * 20, count: 1, colors, shape: 'ember' as Shape, glow: true, speed: [40, 140], angle: [250, 290], size: [1.5, 3.5], life: [1.2, 2.6], gravity: -60, drag: 0.4 };

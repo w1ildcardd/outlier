@@ -9,7 +9,8 @@
     "preview": "vite preview --host 127.0.0.1 --port 5181",
     "sfx": "node tools/gen-audio.mjs",
     "test": "node --experimental-strip-types tools/test-rarity.ts",
-    "icons": "node tools/gen-icons.mjs"
+    "icons": "node tools/gen-icons.mjs",
+    "fame": "node --experimental-strip-types tools/fame.ts"
   },
   "devDependencies": {
     "@types/canvas-confetti": "^1.9.0",
@@ -18,7 +19,7 @@
     "vite": "^8.4.2"
   },
   "dependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "canvas-confetti": "^1.9.4",
     "gsap": "^3.15.1",

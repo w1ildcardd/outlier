@@ -1,50 +1,71 @@
 # How OUTLIER judges rarity
 
-## The problem
-A rare-answer game lives or dies on two questions: **is this answer valid?** and **how rare is it?**
-With no players yet there are no real counts, and a free-text box invites typos, plurals and synonyms.
+The goal is the **most obscure valid answer**, not just "something nobody else said".
 
-## MVP answer: a seeded panel + strict, forgiving matching
+## 1. Is the answer valid?
+**Answer lists per prompt** (`src/data/prompts_*.ts`, 210+ prompts)
+- `answers`: what an imagined panel of 1,000 people said, with counts (fruit: apple 190, banana 160 …
+  fading to 1-3).
+- `tail`: valid answers nobody on the panel gave: thousands per category, real and well-known
+  fictional ones ("Name a rodent" accepts skaven).
+- Aliases group real synonyms (`aubergine|eggplant`, `buddhas hand|fingered citron`).
 
-**1. Seeded frequency table per prompt** (`src/data/prompts_*.ts`)
-Each prompt was "asked" to an imagined panel of 1,000 people:
-- `answers`: 30-50 answers with counts (fruit: apple ~200, banana ~170 ... fading to 1-3).
-- `tail`: 80-250 answers that are valid but nobody on the panel gave. These are the UNICORNs.
-- Aliases group real synonyms (`aubergine|eggplant`, `usa|united states|america`).
+**Normalising** (`clean`, `keyOf`, `keyVariants` in `src/core/rarity.ts`): lower-case, strip
+accents, `&` → and, drop apostrophes and punctuation, drop a leading "a / an / the / some", remove
+spaces, and treat plurals (`-s`, `-es`, `-ies→y`) as the same word.
 
-**2. Normalising** (`clean`, `keyOf`, `keyVariants` in `src/core/rarity.ts`)
-Lower-case, strip accents, `&` → and, drop apostrophes and punctuation, drop a leading
-"a / an / the / some", remove spaces ("Ice-Cream" = "icecream"). Plurals: both the data and the typed
-answer get variant keys with `-s`, `-es`, `-ies→y` stripped, so either side may be plural.
+**Did you mean** (`suggest`): a near-miss is not silently accepted. The first Enter fills in the
+closest real answer ("turkis" → Turkish); the second Enter sends it. Whole words only, the first
+letter must match for bigger fixes, and short words are never fuzzed.
 
-**3. Matching**
-Exact key first, then a typo allowance by length (Damerau / OSA edit distance): 0 for ≤4 letters,
-1 for 5-7, 2 for 8+. Short words are never fuzzed (so "cat" can't become "bat"). Ties go to the more
-common answer. The result card shows "you typed …" whenever the match wasn't exact.
+**Not on the list? The game checks Wikipedia** (`src/core/learn.ts`). It looks up the typed answer on
+English Wikipedia (following redirects). It counts if the article exists, is not a disambiguation
+page, and its description matches the prompt's topic: the prompt's own noun ("fish") or two of the
+topic words learned from that prompt's other answers. Accepted answers are **learned**: saved on
+this device (`outlier.learned.v1`) and used from then on, marked NEW. In multiplayer the host checks.
+"Sarcastic fringehead" for "Name a fish" passes; "Toyota Corolla" and "Eiffel Tower" don't.
 
-**4. Validity**
-Closed world: an answer must be in `answers` or `tail` (after normalising and typo allowance).
-Anything else is "Not on our list": the input shakes and the player can try again until time runs
-out. Also rejected: blank, no letters, over 48 characters.
+## 2. How obscure is it?
+**Panel answers**: share of the 1,000-person panel.
 
-**5. Scoring**
-`points = round(100 × (1 − log10(count + 1) / 3))`, clamped 5..100; a count of 0 scores 150.
+**Unsaid answers** (tail, learned): rated by how widely known the thing is, measured as the number of
+Wikipedia language editions that cover it (`tools/fame.ts` → `public/data/fame.json`):
+
+| Wikipedia languages | Rated as (of 1,000) | Tier |
+| --- | --- | --- |
+| 80+ | 6 | CRYSTAL |
+| 40-79 | 4 | CRYSTAL |
+| 15-39 | 2 | MAGMA |
+| 6-14 | 1 | MAGMA |
+| no clear article | 1 | MAGMA |
+| fewer than 6 | 0 | **CORE** |
+
+So "Battle of Hastings" (famous, unsaid by the panel) is a CRYSTAL, and only something almost nobody
+knows reaches the CORE. Run `npm run fame` after adding answers; it caches lookups in
+`tools/cache/` so re-runs only ask about new ones.
+
+## 3. Points
+`points = round(100 × (1 − log10(count + 1) / 3))`, clamped 5..100; a rating of 0 scores 150.
 The log scale makes going from 200 → 20 people worth about as much as 20 → 2.
 
-| Tier | Panel count (of 1,000) | Points |
+| Tier | Count (of 1,000) | Points |
 | --- | --- | --- |
-| HERD | 100+ | 5-33 |
-| NICHE | 30-99 | 33-50 |
-| RARE | 8-29 | 51-68 |
-| OUTLIER | 1-7 | 70-90 |
-| UNICORN | 0 | 150 |
+| SURFACE | 120+ | 5-31 |
+| BEDROCK | 40-119 | 31-46 |
+| CAVERN | 12-39 | 47-63 |
+| CRYSTAL | 4-11 | 64-77 |
+| MAGMA | 1-3 | 80-90 |
+| CORE | 0 | 150 |
+
+After every answer the game shows **what was worth what**: example answers for each depth on that
+prompt, with their points, next to the panel's top answers.
 
 ## Next: live counts (needs a backend, ask the owner first)
-Once players exist, store each validated canonical answer per prompt per day and blend:
-`share = (seed + live) / (1000 + liveTotal)`, with the seed weight shrinking as live answers pass
-~2,000 so the panel becomes real players. Unknown answers that many players type become a review
-queue for adding to `tail` (never auto-accepted, to keep junk out).
+Learned answers live on each device for now. A small shared store would let every player's learned
+answers and real counts flow back into the lists: `share = (seed + live) / (1000 + liveTotal)`.
 
 ## Checks
 `npm test` proves every listed answer judges back to itself, counts sum to ~1,000, aliases resolve,
-plurals and typos match, junk is rejected, and points never rise as the count rises.
+plurals and typos match, junk is rejected, unsaid answers are not automatically CORE, learned answers
+judge back, and points never rise as the count rises. `tools/check-prompts.ts <file>` checks one new
+data file the same way.

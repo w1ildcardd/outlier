@@ -7,10 +7,11 @@
 //   yet for this prompt before it burns out. Rarer answers earn points; the fuse gets shorter
 //   every pass. Let it burn out and you lose a life (3 each). Last one standing wins.
 import { compile, judge, type Prompt } from '../core/rarity.ts';
+import { checkUnknown } from '../core/learn.ts';
 import { ALL_PROMPTS } from '../data/index.ts';
 import type { Intent, Player, RevealRow, RoomState } from './room.ts';
 
-export const COLORS = ['#ffd84d', '#3ee6c1', '#9a86ff', '#ff7b2e', '#62dcff', '#ff4fa3', '#a6f05a', '#ffffff'];
+export const COLORS = ['#ffd24a', '#47c99c', '#4f9dff', '#ff7a2f', '#8ce9ff', '#ff6a5c', '#a6f05a', '#ffffff'];
 const ROUNDS = 5;
 const ANSWER_MS = 25000;
 const REVEAL_MS = 9000;
@@ -118,6 +119,14 @@ export class HostGame {
         return;
       case 'answer':
         if (!me) return;
+        // not on the list: the host checks the encyclopedia, learns it, then handles it again
+        if (this.prompt && judge(this.prompt, i.display).kind !== 'valid') {
+          const P = this.prompt;
+          void checkUnknown(P, i.display).then((r) => {
+            if (r.ok && this.prompt === P) this.handle(from, i);
+          });
+          return;
+        }
         if (s.mode === 'rarest' && s.phase === 'question' && !me.answered) {
           if (!this.prompt || judge(this.prompt, i.display).kind !== 'valid') return;
           this.answers.set(from, { display: i.display, typed: i.typed });

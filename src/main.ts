@@ -1,10 +1,11 @@
-import './styles.css';
+﻿import './styles.css';
 import gsap from 'gsap';
 import { initBackground } from './ui/bg.ts';
 import { initFx } from './ui/fx.ts';
 import { h, reduced } from './ui/dom.ts';
 import { audioStatus, loadLibrary, setMusic, unlockAudio } from './core/audio.ts';
 import { initParticles } from './ui/particles.ts';
+import { learnedList, loadFame } from './core/learn.ts';
 import { dailySet, dayNumber, localDateKey, practiceSet, SET_SIZE } from './core/daily.ts';
 import { getDay, getProgress, saveDay, saveProgress } from './core/store.ts';
 import { titleScreen } from './screens/title.ts';
@@ -26,6 +27,7 @@ app.append(stage);
 initFx(app);
 initParticles(app);
 void loadLibrary();
+void loadFame();
 
 // Browsers block sound until a gesture: the first touch anywhere starts audio + music.
 const unlock = () => {
@@ -101,4 +103,4 @@ home();
 // QA hook: navigation + audio state (nothing secret). In dev, __qaClock() drives GSAP from a timer
 // so animations still finish in a hidden QA tab (hidden tabs pause requestAnimationFrame).
 if (import.meta.env.DEV) Object.assign(window, { __qaClock: () => setInterval(() => gsap.ticker.tick(), 16) });
-Object.assign(window, { __outlier: { home, startDaily, startPractice, startMulti, audioStatus } });
+Object.assign(window, { __outlier: { home, startDaily, startPractice, startMulti, audioStatus, learned: learnedList } });

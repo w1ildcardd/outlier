@@ -1,9 +1,10 @@
 // Answer box with "did you mean": the first Enter on a near-miss fills in the real answer,
 // the second Enter sends it. Used by the multiplayer screens.
 import gsap from 'gsap';
-import { CornerDownLeft, CircleAlert, WandSparkles } from 'lucide';
+import { CornerDownLeft, CircleAlert, WandSparkles, LoaderCircle } from 'lucide';
 import { judge, suggest, type Entry, type Prompt } from '../core/rarity.ts';
 import { play } from '../core/audio.ts';
+import { checkUnknown } from '../core/learn.ts';
 import { button, h, icon, reduced } from './dom.ts';
 
 const title = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
@@ -49,7 +50,7 @@ export function answerBox(
 
   function submit() {
     const P = prompt();
-    if (!P || input.disabled) return;
+    if (!P || input.disabled || input.readOnly) return;
     const v = judge(P, input.value);
     if (v.kind === 'empty') return input.focus();
     if (v.kind === 'valid') {
@@ -63,10 +64,24 @@ export function answerBox(
       input.value = title(s.display);
       play('suggest');
       say('suggest', icon(WandSparkles, 16), 'Did you mean ', h('b', {}, title(s.display)), '?', h('kbd', {}, 'Enter to send'));
-      if (!reduced()) gsap.fromTo(input, { color: '#ffd84d' }, { color: '#f7f2ff', duration: 0.8 });
+      if (!reduced()) gsap.fromTo(input, { color: '#ffd24a' }, { color: '#f3efe7', duration: 0.8 });
       return;
     }
-    error(`${v.reason}. Try another!`);
+    if (v.reason !== 'Not on our list') return error(`${v.reason}. Try another!`);
+    // not on the list: check the encyclopedia; a real member of the category is learned
+    const typed = input.value.trim();
+    input.readOnly = true;
+    say('checking', icon(LoaderCircle, 16), 'Not on our list yet. Checking the archives…');
+    void checkUnknown(P, typed)
+      .catch(() => ({ ok: false as const, why: 'offline' }))
+      .then((r) => {
+        input.readOnly = false;
+        if (input.disabled || prompt() !== P) return;
+        if (!r.ok) return error('Not on our list. Try another!');
+        const why = check(r.entry);
+        if (why) return error(why);
+        onValid(r.entry, typed);
+      });
   }
 
   return {

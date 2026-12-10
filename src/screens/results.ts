@@ -16,10 +16,10 @@ import type { Screen } from '../main.ts';
 export const MAX_SCORE = MAX_POINTS * SET_SIZE;
 
 export const RANKS = [
-  { min: 0, name: 'SURFACE DWELLER', line: 'You think like everyone. Dig deeper!', color: '#a9b4cf', icon: Mountain },
-  { min: 150, name: 'DIGGER', line: 'Safe picks, solid day.', color: '#3ee6c1', icon: Shovel },
-  { min: 300, name: 'SPELUNKER', line: 'You went your own way.', color: '#9a86ff', icon: Pickaxe },
-  { min: 450, name: 'GEM HUNTER', line: 'Rare finds all over the place.', color: '#62dcff', icon: Gem },
+  { min: 0, name: 'SURFACE DWELLER', line: 'You think like everyone. Dig deeper!', color: '#aab3bd', icon: Mountain },
+  { min: 150, name: 'DIGGER', line: 'Safe picks, solid day.', color: '#47c99c', icon: Shovel },
+  { min: 300, name: 'SPELUNKER', line: 'You went your own way.', color: '#4f9dff', icon: Pickaxe },
+  { min: 450, name: 'GEM HUNTER', line: 'Rare finds all over the place.', color: '#8ce9ff', icon: Gem },
   { min: 600, name: 'MAGMA MAGE', line: 'One of a kind. The panel is baffled.', color: '#ffb347', icon: WandSparkles },
 ];
 export const rankFor = (score: number) => [...RANKS].reverse().find((r) => score >= r.min)!;
@@ -52,7 +52,7 @@ function gaugeSvg() {
   return `<svg class="gauge" viewBox="0 0 300 172">
     <path d="M30 150 A120 120 0 0 1 270 150" stroke="rgba(255,255,255,.08)" stroke-width="30" fill="none"/>
     ${segs}${ticks}
-    <g class="needle"><path d="M146 150 L150 44 L154 150 Z" fill="#fff"/><circle cx="150" cy="150" r="12" fill="#fff"/><circle cx="150" cy="150" r="5" fill="#2a1446"/></g>
+    <g class="needle"><path d="M146 150 L150 44 L154 150 Z" fill="#fff"/><circle cx="150" cy="150" r="12" fill="#fff"/><circle cx="150" cy="150" r="5" fill="#1c1a17"/></g>
     <text x="30" y="170" fill="rgba(255,255,255,.45)" font-size="11" font-weight="700" text-anchor="middle">0</text>
     <text x="270" y="170" fill="rgba(255,255,255,.45)" font-size="11" font-weight="700" text-anchor="middle">${MAX_SCORE}</text>
   </svg>`;
@@ -156,8 +156,8 @@ export function resultsScreen(
     oddo.react(level === 0 ? 0 : level + 1);
     if (level >= 4) {
       fx.lavaSplash(innerWidth / 2, innerHeight, 140);
-      burst([rank.color, '#ffd84d', '#ff7b2e', '#ffffff'], 3, { x: 0.5, y: 0.35 });
-    } else if (level >= 2) burst([rank.color, '#ffffff', '#ffd84d'], level >= 3 ? 3 : 2, { x: 0.5, y: 0.35 });
+      burst([rank.color, '#ffd24a', '#ff7a2f', '#ffffff'], 3, { x: 0.5, y: 0.35 });
+    } else if (level >= 2) burst([rank.color, '#ffffff', '#ffd24a'], level >= 3 ? 3 : 2, { x: 0.5, y: 0.35 });
   };
   requestAnimationFrame(() => void show());
 

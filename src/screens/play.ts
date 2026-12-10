@@ -1,8 +1,9 @@
 import gsap from 'gsap';
-import { House, ArrowRight, CornerDownLeft, CircleAlert, WandSparkles } from 'lucide';
+import { House, ArrowRight, CornerDownLeft, CircleAlert, WandSparkles, LoaderCircle, BookCheck } from 'lucide';
 import type { PromptDef } from '../data/types.ts';
 import { iconFor } from '../data/icons.ts';
-import { compile, judge, keyOf, keyVariants, PANEL, suggest, tierById, TIERS, verdictFor, type Entry, type Verdict } from '../core/rarity.ts';
+import { compile, examplesByTier, tierPointsText, judge, keyOf, keyVariants, PANEL, suggest, tierById, TIERS, verdictFor, type Entry, type Verdict } from '../core/rarity.ts';
+import { checkUnknown } from '../core/learn.ts';
 import { duckMusic, play, setMusic } from '../core/audio.ts';
 import { saveProgress, settings, type RoundRecord } from '../core/store.ts';
 import { SET_SIZE } from '../core/daily.ts';
@@ -68,18 +69,17 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
   form.addEventListener('submit', (e) => (e.preventDefault(), submit()));
   const hint = h('div.hint');
   const zone = h('section.answer-zone', {}, form, hint);
-  const bars = h('section.bars');
-  const left = h('div.play-left', {}, topbar, card, zone, bars);
+  const after = h('aside.after');
 
+  // the earth cross-section is the whole background; everything else floats over it
   const shaft = new Shaft();
-  const oddo = new Oddo('shaft-oddo');
+  if (innerWidth < 1100) shaft.focus = 0.3;
+  const oddo = new Oddo('play-oddo');
   const stamp = h('div.stamp');
-  const right = h('div.play-right', {}, h('div.shaft-wrap', {}, shaft.el, oddo.el, stamp));
-
-  const veil = h('div.play-veil');
-  shaft.pageVeil = veil;
+  const main = h('div.play-hud', {}, topbar, card, zone);
+  shaft.dim = main;
   const flood = h('div.lava-flood', { html: '<svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60 Q150 0 300 50 T600 50 T900 40 T1200 55 V120 H0Z"/></svg>' });
-  const el = h('div.screen.play', {}, veil, h('div.play-grid', {}, left, right), flood);
+  const el = h('div.screen.play', {}, h('div.play-bg', {}, shaft.el), main, h('div.play-hud', {}, after, oddo.el, stamp), flood);
 
   // ---------------------------------------------------------------- did you mean
   let pending: Entry | null = null;
@@ -102,7 +102,7 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
     if (fill) {
       input.value = title(e.display);
       input.setSelectionRange(input.value.length, input.value.length);
-      if (!reduced()) gsap.fromTo(input, { color: '#ffd84d' }, { color: '#f7f2ff', duration: 0.8 });
+      if (!reduced()) gsap.fromTo(input, { color: '#ffd24a' }, { color: '#f3efe7', duration: 0.8 });
       play('suggest');
       oddo.react(-1);
     }
@@ -150,8 +150,11 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
     });
   }
 
+  let checking = false;
+  let timeUpWaiting = false;
   function timeUp() {
     if (finished || revealing) return;
+    if (checking) return void (timeUpWaiting = true);
     // out of time: a near-miss still counts as what they meant
     const v = judge(prompt, input.value, { fuzzy: true });
     if (v.kind === 'valid') return void reveal(v);
@@ -161,13 +164,13 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
     oddo.react(-2);
     zone.replaceChildren(resultCard(null, input.value.trim() ? 'Not on our list' : "Time's up"));
     record(null, input.value.trim());
-    showBars(null);
+    showAfter(null);
     pulseNext();
   }
 
   // ---------------------------------------------------------------- submit
   function submit() {
-    if (finished || revealing) return;
+    if (finished || revealing || checking) return;
     window.clearTimeout(typingTimer);
     const v = judge(prompt, input.value);
     if (v.kind === 'valid') return void reveal(v);
@@ -179,13 +182,37 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
     // first Enter on a near-miss: fill in what they probably meant; next Enter sends it
     const s = suggest(prompt, input.value);
     if (s) return showSuggestion(s, true);
+    if (v.reason === 'Not on our list') return void lookItUp(input.value.trim());
+    refuse(`${v.reason}. Try another!`);
+  }
+
+  function refuse(text: string) {
     play('invalid');
     oddo.react(-1);
     hint.className = 'hint bad';
-    hint.replaceChildren(icon(CircleAlert, 16), `${v.reason}. Try another!`);
+    hint.replaceChildren(icon(CircleAlert, 16), text);
     gsap.fromTo(hint, { opacity: 0, y: -4 }, { opacity: 1, y: 0, duration: 0.2 });
     if (!reduced()) gsap.fromTo(form, { x: -12 }, { x: 0, duration: 0.55, ease: 'elastic.out(1.4,0.25)' });
     input.select();
+  }
+
+  /** Not on the list: check the encyclopedia. A real member of the category is learned. */
+  async function lookItUp(typed: string) {
+    checking = true;
+    input.readOnly = true;
+    hint.className = 'hint checking';
+    hint.replaceChildren(icon(LoaderCircle, 16), 'Not on our list yet. Checking the archives…');
+    gsap.fromTo(hint, { opacity: 0, y: -4 }, { opacity: 1, y: 0, duration: 0.2 });
+    const res = await checkUnknown(prompt, typed).catch(() => ({ ok: false as const, why: 'offline' }));
+    checking = false;
+    input.readOnly = false;
+    if (finished || revealing) return;
+    if (res.ok) {
+      play('suggest');
+      return void reveal(verdictFor(prompt, res.entry, typed));
+    }
+    if (timeUpWaiting) return timeUp();
+    refuse(res.why === 'offline' ? 'Not on our list (offline, can’t check). Try another!' : 'Not on our list. Try another!');
   }
 
   // ---------------------------------------------------------------- the dive
@@ -229,7 +256,7 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
       const r = stamp.getBoundingClientRect();
       fx.sparks(r.left + r.width / 2, r.top + r.height / 2, [color, '#ffffff'], 20 + level * 10);
     }
-    gsap.to(veil, { opacity: 0, duration: 0.8, delay: 0.6 });
+    shaft.undim(0.6);
 
     // numbers
     finished = true;
@@ -247,14 +274,14 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
       if (!reduced()) gsap.fromTo(scorebox, { scale: 1.2 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1.2,0.4)' });
     });
     gsap.to(stamp, { opacity: 0, scale: reduced() ? 1 : 0.9, duration: 0.4, delay: 1.8, ease: 'power2.in' });
-    showBars(v);
+    showAfter(v);
     pulseNext();
   }
 
   /** CORE: the world goes dark, then molten lava floods the whole screen. */
   async function eruption() {
     duckMusic(3000, 0.15);
-    gsap.to(veil, { opacity: 0.94, duration: 0.25 });
+    shaft.blackout(0.95);
     await new Promise((r) => setTimeout(r, reduced() ? 60 : 420));
     play('impact_big');
     play('lava');
@@ -267,7 +294,6 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
         .set(flood, { display: 'block', yPercent: 100 })
         .to(flood, { yPercent: 8, duration: 0.45, ease: 'power3.out' })
         .to(flood.querySelector('path'), { attr: { d: 'M0 50 Q150 90 300 40 T600 60 T900 30 T1200 60 V120 H0Z' }, duration: 0.5, ease: 'sine.inOut', yoyo: true, repeat: 1 }, '<')
-        .to(veil, { opacity: 0.3, duration: 0.3 }, '<0.2')
         .to(flood, { yPercent: 100, duration: 0.7, ease: 'power2.in', delay: 0.5 })
         .set(flood, { display: 'none' });
     }
@@ -279,8 +305,20 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
     nextBtn = next;
     const c = v ? v.tier.color : 'rgba(255,255,255,.25)';
     const typedNote = v && !keyVariants(v.typed).includes(keyOf(v.entry.display)) ? ` · you typed “${v.typed}”` : '';
+    // panel answers: "N of 1,000 said this"; unsaid answers: rated by how obscure they are
+    const saidLine = !v
+      ? []
+      : !v.entry.tail
+        ? [said ?? '', ` of ${fmt(PANEL)} said this`]
+        : v.count === 0
+          ? ['Almost nobody knows this one']
+          : ['Not on the panel · obscurity rating ', said ?? '', ` in ${fmt(PANEL)}`];
+    const badge = v?.entry.learned ? h('span.learned', {}, icon(BookCheck, 12), 'NEW') : null;
+    const ansWrap = v
+      ? h('div', {}, h('div.ans', {}, title(v.entry.display), badge), h('div.said', {}, ...saidLine, typedNote))
+      : null;
     const main = v
-      ? h('div', {}, h('div.ans', {}, title(v.entry.display)), h('div.said', {}, said ?? '', ` of ${fmt(PANEL)} said this`, typedNote))
+      ? ansWrap!
       : h('div', {}, h('div.ans', {}, missText ?? ''), h('div.said', {}, input.value.trim() ? `“${input.value.trim()}” · 0 points` : 'No answer · 0 points'));
     const ptsEl = h('div.pts', {}, pts ?? '0', h('small', {}, 'POINTS'));
     return h('div', {}, h('div.result-card', { style: { '--c': c } }, main, ptsEl), h('div.result-actions', {}, next));
@@ -305,20 +343,36 @@ export function playScreen(run: Run, nav: { done: () => void; quit: () => void }
     if (run.mode === 'daily') saveProgress(run.date, run.rounds);
   }
 
-  function showBars(v: Valid | null) {
+  /** After the reveal: what each depth was worth (with examples), then the panel's top answers. */
+  function showAfter(v: Valid | null) {
+    const worth = h('div.worth');
+    for (const { tier, items } of examplesByTier(prompt, 3)) {
+      const you = v?.tier === tier;
+      const names = items.map((x) => x.display);
+      if (you && v && !names.includes(v.entry.display)) names.unshift(v.entry.display), names.splice(3);
+      worth.append(
+        h('div.wrow', { class: 'wrow' + (you ? ' you' : ''), style: { '--c': tier.color } },
+          h('b', {}, tier.name), h('span', {}, names.length ? names.join(', ') : '—'), h('em', {}, tierPointsText(tier))),
+      );
+    }
+    const bars = h('div.bars');
     const top = prompt.top.slice(0, 5);
     const rows = [...top];
-    if (v && !top.includes(v.entry)) rows.push(v.entry);
+    if (v && !v.entry.tail && !top.includes(v.entry)) rows.push(v.entry);
     const max = top[0]?.count || 1;
-    bars.replaceChildren(h('h3', {}, 'What the panel said most'));
     rows.forEach((e, i) => {
       const you = v?.entry === e;
       const n = verdictFor(prompt, e, e.display).count;
       const fill = h('i');
-      const row = h('div.bar', { class: 'bar' + (you ? ' you' : ''), style: v ? { '--c': v.tier.color } : {} }, fill, h('span', {}, title(e.display)), h('b', {}, fmt(n)));
-      bars.append(row);
-      gsap.fromTo(fill, { scaleX: 0 }, { scaleX: Math.max(0.02, e.count / max), duration: reduced() ? 0 : 0.7, delay: reduced() ? 0 : 0.15 + i * 0.06, ease: 'power3.out' });
+      bars.append(h('div.bar', { class: 'bar' + (you ? ' you' : ''), style: v ? { '--c': v.tier.color } : {} }, fill, h('span', {}, title(e.display)), h('b', {}, fmt(n))));
+      gsap.fromTo(fill, { scaleX: 0 }, { scaleX: Math.max(0.02, e.count / max), duration: reduced() ? 0 : 0.7, delay: reduced() ? 0 : 0.5 + i * 0.06, ease: 'power3.out' });
     });
+    after.replaceChildren(
+      h('section.panel', {}, h('h3', {}, 'What was worth what'), worth),
+      h('section.panel', {}, h('h3', {}, 'What the panel said most'), bars),
+    );
+    gsap.fromTo(after, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: reduced() ? 0 : 0.5, delay: reduced() ? 0 : 0.3, ease: 'power3.out' });
+    if (!reduced()) gsap.from(worth.children, { opacity: 0, x: -10, stagger: 0.05, delay: 0.4, duration: 0.3 });
   }
 
   const goNext = () => nav.done();
