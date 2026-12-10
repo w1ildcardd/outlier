@@ -15,14 +15,14 @@ const nl = (t) =>
   t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’`]/g, '')
     .replace(/[^a-z0-9 \-.&]+/g, ' ').replace(/\s+/g, ' ').trim();
 for (const [id, add] of Object.entries(ADD)) {
-  const i = src.indexOf(`id: '${id}'`);
+  const i = src.search(new RegExp(`id: ['"]${id}['"]`)); // data files use either quote
   if (i < 0) { console.log('MISSING id', id); continue; }
-  const am = /answers: '([^']*)'/.exec(src.slice(i));
-  const tm = /tail: '([^']*)'/.exec(src.slice(i));
+  const am = /answers: (['"])((?:(?!\1).)*)\1/.exec(src.slice(i));
+  const tm = /tail: (['"])((?:(?!\1).)*)\1/.exec(src.slice(i));
   const tIdx = i + tm.index, tLen = tm[0].length;
   const seen = new Set();
   const addKeys = (str) => { for (const e of str.split(';')) for (const a of e.split('|')) { const n = a.split('=')[0].trim(); if (n) keyVariants(n).forEach((k) => seen.add(k)); } };
-  addKeys(am[1]); addKeys(tm[1]);
+  addKeys(am[2]); addKeys(tm[2]);
   const out = [];
   for (const e of add.split(';')) {
     const names = e.split('|').map(nl).filter(Boolean);
@@ -36,7 +36,8 @@ for (const [id, add] of Object.entries(ADD)) {
     }
     out.push(keep.join('|'));
   }
-  src = src.slice(0, tIdx) + `tail: '${tm[1]}${tm[1] && out.length ? '; ' : ''}${out.join('; ')}'` + src.slice(tIdx + tLen);
+  const q = tm[1];
+  src = src.slice(0, tIdx) + `tail: ${q}${tm[2]}${tm[2] && out.length ? '; ' : ''}${out.join('; ')}${q}` + src.slice(tIdx + tLen);
   console.log(id, '+' + out.length, '(of ' + add.split(';').filter((s) => s.trim()).length + ')');
 }
 writeFileSync(dataFile, src);
