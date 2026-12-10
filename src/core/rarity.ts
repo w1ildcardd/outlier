@@ -147,7 +147,7 @@ export interface Entry {
 // Answers the panel never gave are not automatically CORE: "battle of hastings" is unsaid but
 // famous. Their obscurity comes from how many Wikipedia language editions cover the thing
 // (tools/fame.mjs writes src/data/fame.ts). The estimate is "how many in 1000 would say it":
-//   80+ languages → 6 (CRYSTAL) · 40+ → 4 (CRYSTAL) · 15+ → 2 (MAGMA) · 6+ → 1 (MAGMA)
+//   200+ languages → 40 (BEDROCK) · 150+ → 20 (CAVERN) · 100+ → 10 · 80+ → 6 (CRYSTAL) · 40+ → 4 (CRYSTAL) · 15+ → 2 (MAGMA) · 6+ → 1 (MAGMA)
 //   an article in fewer than 6 languages → 0 (CORE: truly obscure)
 //   no clear article (phrases, ambiguous names) → 1 (MAGMA)
 export const DEFAULT_TAIL = 1;
@@ -158,6 +158,11 @@ export const isNotArticle = (title: string, desc: string) =>
   /^(list|index) of |topics referred to by the same term|with the same (common )?name|surname list|disambiguation/i.test(desc);
 export function estimateFromLangs(langs: number | null): number {
   if (langs == null) return DEFAULT_TAIL;
+  // world-famous names are common answers even when the panel missed them (Einstein as an
+  // inventor, 237 languages, used to score CRYSTAL above the panel's Tesla)
+  if (langs >= 200) return 40; // BEDROCK
+  if (langs >= 150) return 20; // CAVERN
+  if (langs >= 100) return 10; // CRYSTAL, the common end
   if (langs >= 80) return 6;
   if (langs >= 40) return 4;
   if (langs >= 15) return 2;
