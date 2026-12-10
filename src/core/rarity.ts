@@ -151,6 +151,11 @@ export interface Entry {
 //   an article in fewer than 6 languages → 0 (CORE: truly obscure)
 //   no clear article (phrases, ambiguous names) → 1 (MAGMA)
 export const DEFAULT_TAIL = 1;
+/** Pages that aren't one clear article: disambiguation and set-index pages, surname lists,
+ *  "List of" pages. Their few languages say nothing about how obscure the answer is. */
+export const isNotArticle = (title: string, desc: string) =>
+  /^list of /i.test(title) ||
+  /^(list|index) of |topics referred to by the same term|with the same (common )?name|surname list|disambiguation/i.test(desc);
 export function estimateFromLangs(langs: number | null): number {
   if (langs == null) return DEFAULT_TAIL;
   if (langs >= 80) return 6;

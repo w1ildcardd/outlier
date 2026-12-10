@@ -7,7 +7,7 @@
 // Output: public/data/fame.json = { fame: { promptId: "key:est,..." }, kw: { promptId: [...] } }
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { ALL_PROMPTS } from '../src/data/index.ts';
-import { compile, DEFAULT_TAIL, estimateFromLangs, keyOf } from '../src/core/rarity.ts';
+import { compile, DEFAULT_TAIL, estimateFromLangs, isNotArticle, keyOf } from '../src/core/rarity.ts';
 
 const UA = 'OUTLIER-game-data-builder/0.1 (offline word list rating)';
 const CACHE = 'tools/cache/fame-cache.json';
@@ -116,7 +116,7 @@ save();
 // ---------------------------------------------------------------- fame + topic words
 const STOP = new Set('the and for with from that this which were was are its into also has have had one two by of in on at to an a as or is be not but other some any all used use known name famous type kind form made make series first'.split(' '));
 const words = (s: string) => (s.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !STOP.has(w));
-const descOf = (n: string) => (cache[n]?.t && !cache[n].dis ? cache[n].d ?? '' : '');
+const descOf = (n: string) => (cache[n]?.t && !cache[n].dis && !isNotArticle(cache[n].t!, cache[n].d ?? '') ? cache[n].d ?? '' : '');
 
 const globalDf = new Map<string, number>();
 const perPrompt = prompts.map((p) => {
@@ -141,7 +141,7 @@ for (const { p, df, n } of perPrompt) {
     if (!e.tail) continue;
     tails++;
     const h = cache[e.display];
-    const langs = h?.t && !h.dis ? h.l ?? null : null;
+    const langs = h?.t && !h.dis && !isNotArticle(h.t, h.d ?? '') ? h.l ?? null : null;
     if (langs != null) resolved++;
     const est = estimateFromLangs(langs);
     tally[est]++;

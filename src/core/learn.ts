@@ -5,7 +5,7 @@
 // 2. checkUnknown(): when a player types something that is not on the list, ask Wikipedia.
 //    If an article exists, isn't a disambiguation page, and its description matches the prompt's
 //    topic, the answer is accepted, rated by its language count, and saved on this device.
-import { addLearned, editDistance, estimateFromLangs, keyOf, setFame, setLearnedSource, type Entry, type Prompt } from './rarity.ts';
+import { addLearned, editDistance, estimateFromLangs, isNotArticle, keyOf, setFame, setLearnedSource, type Entry, type Prompt } from './rarity.ts';
 
 type FameFile = { fame: Record<string, string>; kw: Record<string, string[]>; noun: Record<string, string[]> };
 let kw: FameFile['kw'] = {};
@@ -63,7 +63,7 @@ const API = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatv
 type Page = { title: string; dis: boolean; text: string; langs: number };
 const toPage = (p: any): Page => ({
   title: p.title as string,
-  dis: 'disambiguation' in (p.pageprops ?? {}),
+  dis: 'disambiguation' in (p.pageprops ?? {}) || isNotArticle(p.title, p.description ?? ''),
   text: `${p.description ?? ''} ${p.extract ?? ''}`.toLowerCase(),
   langs: (p.langlinks?.length ?? 0) + 1,
 });
