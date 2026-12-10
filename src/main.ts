@@ -1,0 +1,92 @@
+import './styles.css';
+import gsap from 'gsap';
+import { initBackground } from './ui/bg.ts';
+import { initFx } from './ui/fx.ts';
+import { h, reduced } from './ui/dom.ts';
+import { audioStatus, unlockAudio } from './core/audio.ts';
+import { dailySet, dayNumber, localDateKey, practiceSet, SET_SIZE } from './core/daily.ts';
+import { getDay, getProgress, saveDay, saveProgress } from './core/store.ts';
+import { titleScreen } from './screens/title.ts';
+import { playScreen, type Run } from './screens/play.ts';
+import { resultsScreen } from './screens/results.ts';
+import { closeDrawer } from './screens/drawer.ts';
+
+export interface Screen {
+  el: HTMLElement;
+  focus?: HTMLElement;
+  leave?: () => void;
+}
+
+const app = document.getElementById('app')!;
+initBackground(app);
+const stage = h('div.stage.shake-root');
+app.append(stage);
+initFx(app);
+
+// Browsers block sound until a gesture: the first touch anywhere starts audio + music.
+const unlock = () => {
+  unlockAudio();
+  removeEventListener('pointerdown', unlock);
+  removeEventListener('keydown', unlock);
+};
+addEventListener('pointerdown', unlock);
+addEventListener('keydown', unlock);
+addEventListener('keydown', (e) => e.key === 'Escape' && closeDrawer());
+
+let current: Screen | null = null;
+
+/** Swap screens. The new screen arrives as one finished piece (no parts sliding in one by one). */
+function show(next: Screen) {
+  closeDrawer();
+  const old = current;
+  current = next;
+  old?.leave?.();
+  stage.append(next.el);
+  if (old) {
+    const o = old.el;
+    o.style.pointerEvents = 'none';
+    gsap.to(o, { opacity: 0, scale: 1.02, duration: reduced() ? 0.01 : 0.16, ease: 'power2.in', onComplete: () => o.remove() });
+  }
+  gsap.fromTo(next.el, { opacity: 0, scale: 0.985 }, { opacity: 1, scale: 1, duration: reduced() ? 0.01 : 0.26, ease: 'power2.out', delay: old ? 0.08 : 0 });
+  setTimeout(() => next.focus?.focus({ preventScroll: true }), old ? 120 : 0);
+}
+
+function home() {
+  show(titleScreen({ daily: startDaily, practice: startPractice, results: showTodayResults, refresh: home }));
+}
+
+function startDaily(): void {
+  const date = localDateKey();
+  if (getDay(date)) return showTodayResults();
+  const run: Run = { mode: 'daily', date, day: dayNumber(), prompts: dailySet(), rounds: [...getProgress(date)] };
+  playRound(run);
+}
+
+function startPractice() {
+  playRound({ mode: 'practice', date: localDateKey(), day: 0, prompts: practiceSet(), rounds: [] });
+}
+
+function playRound(run: Run) {
+  if (run.rounds.length >= SET_SIZE) return finish(run);
+  show(playScreen(run, { done: () => playRound(run), quit: home }, stage));
+}
+
+function finish(run: Run) {
+  const score = run.rounds.reduce((s, r) => s + r.points, 0);
+  if (run.mode === 'daily') {
+    saveDay({ date: run.date, day: run.day, score, rounds: run.rounds });
+    saveProgress('', []);
+  }
+  show(resultsScreen({ day: run.mode === 'daily' ? run.day : null, score, rounds: run.rounds, replay: false }, { practice: startPractice, home }));
+}
+
+function showTodayResults(): void {
+  const rec = getDay(localDateKey());
+  if (!rec) return startDaily();
+  show(resultsScreen({ day: rec.day, score: rec.score, rounds: rec.rounds, replay: true }, { practice: startPractice, home }));
+}
+
+home();
+
+// QA hook: navigation + audio state (nothing secret)
+Object.assign(window, { __outlier: { home, startDaily, startPractice, audioStatus } });
