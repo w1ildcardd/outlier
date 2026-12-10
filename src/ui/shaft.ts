@@ -21,7 +21,9 @@ const DECOR: Record<string, string> = {
 // Painted backgrounds (ChatGPT, in the wizard's style): public/art/bg/<sky|tier id>.webp.
 // The CSS-drawn world stays underneath until every picture has loaded, and if any fails.
 const ART = ['sky', ...TIERS.map((t) => t.id)];
-const artUrl = (id: string) => `${import.meta.env.BASE_URL}art/bg/${id}.webp`;
+// Absolute: a url() inside a CSS variable resolves against the stylesheet that uses it
+// (assets/ in the build), not the page, so a relative BASE_URL ('./') would 404 on Pages.
+const artUrl = (id: string) => new URL(`${import.meta.env.BASE_URL}art/bg/${id}.webp`, document.baseURI).href;
 const artReady = Promise.all(
   ART.map(
     (id) =>
