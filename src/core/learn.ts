@@ -93,6 +93,22 @@ async function wikiSearch(typed: string): Promise<Page | null> {
   return null;
 }
 
+/** Does this article make the typed answer a member of the prompt's category? Learns it if so. */
+function judgePage(prompt: Prompt, typed: string, page: Page | null): Check {
+  if (!page) return { ok: false, why: 'no article' };
+  if (page.dis) return { ok: false, why: 'ambiguous' };
+  const words = new Set((page.text.match(/[a-z]{3,}/g) ?? []).map(STEM));
+  const topic = (kw[prompt.def.id] ?? []).map(STEM);
+  const nouns = (noun[prompt.def.id] ?? promptWords(prompt.def.text)).map(STEM);
+  const nounHit = nouns.some((w) => words.has(w));
+  const hits = topic.filter((w) => words.has(w));
+  if (!nounHit && hits.length < 2) return { ok: false, why: 'off topic' };
+  const est = estimateFromLangs(page.langs);
+  const entry = addLearned(prompt, page.title, est, [typed]);
+  remember(prompt.def.id, { display: page.title, est, typed, at: Date.now() });
+  return { ok: true, entry, title: page.title, langs: page.langs, why: nounHit ? 'topic' : hits.slice(0, 2).join('+') };
+}
+
 /** Is this unknown answer a real member of the prompt's category? Resolves within ~5 s. */
 export async function checkUnknown(prompt: Prompt, typed: string): Promise<Check> {
   const k = prompt.def.id + '|' + keyOf(typed);
@@ -100,21 +116,21 @@ export async function checkUnknown(prompt: Prompt, typed: string): Promise<Check
   if (hit) return hit;
   const res = await (async (): Promise<Check> => {
     if (keyOf(typed).length < 3) return { ok: false, why: 'too short' };
-    let page = await wiki(typed.trim()).catch(() => null);
-    if (!page) page = await wiki(titleCase(typed.trim().toLowerCase())).catch(() => null);
-    if (!page) page = await wikiSearch(typed.trim()).catch(() => null);
-    if (!page) return { ok: false, why: 'no article' };
-    if (page.dis) return { ok: false, why: 'ambiguous' };
-    const words = new Set((page.text.match(/[a-z]{3,}/g) ?? []).map(STEM));
-    const topic = (kw[prompt.def.id] ?? []).map(STEM);
-    const nouns = (noun[prompt.def.id] ?? promptWords(prompt.def.text)).map(STEM);
-    const nounHit = nouns.some((w) => words.has(w));
-    const hits = topic.filter((w) => words.has(w));
-    if (!nounHit && hits.length < 2) return { ok: false, why: 'off topic' };
-    const est = estimateFromLangs(page.langs);
-    const entry = addLearned(prompt, page.title, est, [typed]);
-    remember(prompt.def.id, { display: page.title, est, typed, at: Date.now() });
-    return { ok: true, entry, title: page.title, langs: page.langs, why: nounHit ? 'topic' : hits.slice(0, 2).join('+') };
+    const t = typed.trim();
+    let page = await wiki(t).catch(() => null);
+    if (!page) page = await wiki(titleCase(t.toLowerCase())).catch(() => null);
+    if (!page) page = await wikiSearch(t).catch(() => null);
+    let res = judgePage(prompt, typed, page);
+    // "vienna" is a city, "Vienna bread" the answer: retry with the prompt's own noun
+    const head = prompt.heads[0];
+    if (!res.ok && head && !keyOf(t).endsWith(head)) {
+      const withHead = await wiki(`${t} ${head}`).catch(() => null);
+      if (withHead) {
+        const second = judgePage(prompt, typed, withHead);
+        if (second.ok) res = second;
+      }
+    }
+    return res;
   })();
   cacheChecks.set(k, res);
   return res;

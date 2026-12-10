@@ -193,6 +193,26 @@ export interface Prompt {
   /** Panel answers, most common first (for the "what the panel said" bars). */
   top: Entry[];
   total: number;
+  /** The prompt's own noun ("bread" in "Name a type of bread"): optional in answers. */
+  heads: string[];
+}
+
+/** The noun a prompt asks for, plus its singular: "Name a famous battle" → battle. */
+export function headNouns(text: string): string[] {
+  // "Name a sauce or condiment" asks for both nouns
+  const lasts = clean(text).split(' or ').map((side) => side.split(' ').pop() ?? '');
+  return [...new Set(lasts.filter((w) => w.length >= 3).reverse().flatMap(keyVariants))];
+}
+
+/** An answer without the prompt's noun: "vienna bread" → vienna, "battle of hastings" → hastings. */
+function withoutHead(name: string, heads: string[]): string | null {
+  const w = clean(name).split(' ');
+  if (w.length < 2) return null;
+  let rest: string[] | null = null;
+  if (heads.includes(w[w.length - 1])) rest = w.slice(0, -1);
+  else if (w.length > 2 && heads.includes(w[0]) && w[1] === 'of') rest = w.slice(2);
+  const k = rest ? keyOf(rest.join(' ')) : '';
+  return k.length >= 3 ? k : null;
 }
 
 function parseList(src: string, withCount: boolean): Entry[] {
@@ -241,9 +261,15 @@ export function compile(def: PromptDef): Prompt {
   }
   for (const e of entries)
     for (const k of e.keys) for (const v of keyVariants(k)) if (!byKey.has(v)) byKey.set(v, e);
+  // Last, and only where nothing else claims it: the answer without the prompt's noun.
+  const heads = headNouns(def.text);
+  for (const e of entries) {
+    const k = withoutHead(e.display, heads);
+    if (k && !byKey.has(k)) byKey.set(k, e);
+  }
   const top = entries.filter((e) => !e.tail && e.count > 0).sort((a, b) => b.count - a.count);
   const total = top.reduce((s, e) => s + e.count, 0) || PANEL;
-  const p: Prompt = { def, entries, byKey, top, total };
+  const p: Prompt = { def, entries, byKey, top, total, heads };
   cache.set(def.id, p);
   for (const l of learnedFor(def.id)) addLearned(p, l.display, l.est, l.typed ? [l.typed] : []);
   return p;
@@ -268,6 +294,8 @@ export function addLearned(p: Prompt, display: string, est: number, aliases: str
   const e: Entry = { display: clean(display), count: est, keys, tail: true, learned: true };
   p.entries.push(e);
   for (const k of keys) for (const v of keyVariants(k)) if (!p.byKey.has(v)) p.byKey.set(v, e);
+  const bare = withoutHead(display, p.heads ?? []);
+  if (bare && !p.byKey.has(bare)) p.byKey.set(bare, e);
   return e;
 }
 
@@ -323,6 +351,11 @@ export function judge(prompt: Prompt, typed: string, opts: { fuzzy?: boolean } =
   for (const v of keyVariants(t)) {
     entry = prompt.byKey.get(v);
     if (entry) break;
+  }
+  // "kulich bread" for kulich: the typed answer may carry the prompt's noun
+  if (!entry) {
+    const bare = withoutHead(t, prompt.heads);
+    if (bare) entry = prompt.byKey.get(bare);
   }
   // numbers are fine when they are real answers ("2048"), otherwise they are not a word
   if (!entry && !/[a-z]/.test(k)) return { kind: 'invalid', typed: t, reason: 'Not a word' };

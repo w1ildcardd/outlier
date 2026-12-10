@@ -71,14 +71,16 @@ export function multiMenu(nav: { home: () => void; show: (s: Screen) => void }):
       const c = await link.open();
       const game = new HostGame(c, link.myId, n);
       const room = roomScreen({ me: link.myId, host: true, send: (i) => game.handle(link.myId, i), leave: () => (game.destroy(), link.close(), nav.home()) });
+      // render a copy: the game mutates one state object, and the screen compares the new state
+      // with the last one it drew (mode picked, player joined, fuse passed)
       game.onChange = (s) => {
         link.broadcast(s);
-        room.render(s);
+        room.render(structuredClone(s));
       };
       link.onIntent = (from, i) => game.handle(from, i);
       link.onLeave = (id) => game.leave(id);
       nav.show(room);
-      room.render(game.state);
+      room.render(structuredClone(game.state));
     } catch (e) {
       link.close();
       say((e as Error).message, true);
@@ -136,7 +138,7 @@ export function multiMenu(nav: { home: () => void; show: (s: Screen) => void }):
       h('div.join-row', {}, code, join),
       status,
       h('div.mp-modes', {}, ...(['rarest', 'potato'] as Mode[]).map((m) => h('div.mode-card', {}, icon(MODES[m].icon, 28), h('b', {}, MODES[m].name), h('p', {}, MODES[m].line)))),
-      h('p.mp-note', {}, 'Rooms connect browser to browser. Your friends need this page and your 4-letter code.'),
+      h('p.mp-note', {}, 'Works from anywhere: your friends open this page and type your 4-letter code.'),
     ),
   );
   return { el, focus: name.value ? create : name };

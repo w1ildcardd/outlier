@@ -9,7 +9,7 @@ Everything shipped in the game build. Dev-only tools are listed at the end.
 | canvas-confetti 1.9 | Confetti bursts | ISC | https://github.com/catdad/canvas-confetti |
 | Howler.js 2.2 | Audio playback | MIT | https://github.com/goldfire/howler.js |
 | Lucide 1.89 | UI and prompt icons (only the used ones are bundled) | ISC (parts MIT, from Feather) | https://lucide.dev/license |
-| PeerJS 1.5 | Multiplayer rooms (WebRTC). Matchmaking uses PeerJS's free public server, 0.peerjs.com | MIT | https://github.com/peers/peerjs |
+| MQTT.js 5 | Multiplayer rooms. Messages relay through the free public MQTT brokers broker.hivemq.com and broker.emqx.io (no account) | MIT | https://github.com/mqttjs/MQTT.js |
 | Archivo (via @fontsource-variable) | Display font | SIL Open Font License 1.1 | https://github.com/Omnibus-Type/Archivo |
 | DM Sans (via @fontsource-variable) | Body font | SIL Open Font License 1.1 | https://github.com/googlefonts/dm-fonts |
 

@@ -29,7 +29,7 @@ that cannot start. The GitHub Pages workflow overrides it with bash.
 
 `.github/workflows/pages.yml` tests, builds and deploys to GitHub Pages on every push to `main`
 (repo Settings > Pages > Source: GitHub Actions). Multiplayer works from the published link: rooms
-connect browser to browser through PeerJS's free public matchmaking server.
+relay through free public MQTT brokers (HiveMQ and EMQX), so friends on any network can join.
 
 ## Stack
 
@@ -39,7 +39,7 @@ TypeScript + Vite, plain DOM.
 | --- | --- |
 | Animation | GSAP; one pooled canvas for particles |
 | Audio | Howler.js; CC0/CC BY sounds and music from the owner's library, synth fallback |
-| Multiplayer | PeerJS (WebRTC) |
+| Multiplayer | MQTT.js over public brokers |
 | Icons | Lucide |
 | Fonts | Archivo (display), DM Sans (body), self-hosted via Fontsource |
 
