@@ -29,7 +29,7 @@ export async function loadFame(): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------- saved learned answers
-const KEY = 'outlier.learned.v1';
+const KEY = 'outlier.learned.v2';
 type Learned = { display: string; est: number; typed: string; at: number };
 function store(): Record<string, Learned[]> {
   try {
@@ -97,13 +97,20 @@ async function wikiSearch(typed: string): Promise<Page | null> {
   return null;
 }
 
+// words nearly any article uses: they prove nothing ("Jerusalem" passed as a WoW boss on "world")
+const VAGUE = new Set(['world', 'game', 'series', 'character', 'name', 'part', 'time'].map(STEM));
+// a prompt about one franchise only takes pages that name it
+const FRANCHISE = /warcraft|league of legends|arcane|runeterra|naruto|one piece|dragon ball|jujutsu kaisen|demon slayer|attack on titan|my hero academia|pok[eé]mon|ghibli/gi;
+
 /** Does this article make the typed answer a member of the prompt's category? Learns it if so. */
 function judgePage(prompt: Prompt, typed: string, page: Page | null): Check {
   if (!page) return { ok: false, why: 'no article' };
   if (page.dis) return { ok: false, why: 'ambiguous' };
   const words = new Set((page.text.match(/[a-z]{3,}/g) ?? []).map(STEM));
-  const topic = (kw[prompt.def.id] ?? []).map(STEM);
-  const nouns = (noun[prompt.def.id] ?? promptWords(prompt.def.text)).map(STEM);
+  const asked = prompt.def.text.toLowerCase().match(FRANCHISE);
+  if (asked && !asked.some((f) => page.text.includes(f))) return { ok: false, why: 'off topic' };
+  const topic = (kw[prompt.def.id] ?? []).map(STEM).filter((w) => !VAGUE.has(w));
+  const nouns = (noun[prompt.def.id] ?? promptWords(prompt.def.text)).map(STEM).filter((w) => !VAGUE.has(w));
   const nounHit = nouns.some((w) => words.has(w));
   const hits = topic.filter((w) => words.has(w));
   if (!nounHit && hits.length < 2) return { ok: false, why: 'off topic' };
