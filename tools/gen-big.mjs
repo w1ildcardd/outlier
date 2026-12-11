@@ -12,9 +12,12 @@ const sparql=async(rel,q,min)=>{const w=rel==='p'?`?i wdt:P106 wd:${q}.`:rel==='
  const j=await get('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(`SELECT DISTINCT ?l ?n WHERE{${w}?i wikibase:sitelinks ?n.FILTER(?n>${min})?i rdfs:label ?l.FILTER(LANG(?l)="en")}ORDER BY DESC(?n) LIMIT 1600`));
  await sleep(1200);return j?j.results.bindings.map(b=>[b.l.value,+b.n.value]):null};
 // same ground as a hand-written topic
-const SKIP=new Set(['cheese','dog-breed-from-anywhere-in-the-world','cat-breed-from-anywhere-in-the-world','mineral-species','weather-phenomenon','musical-instrument-from-anywhere','programming-language-of-any-era','sport-of-any-kind','board-game-from-anywhere','martial-art-style','mountain-range-of-the-world','mixed-drink'].map(x=>'w-'+x));
+const SKIP=new Set(['cheese','dog-breed-from-anywhere-in-the-world','cat-breed-from-anywhere-in-the-world','mineral-species','weather-phenomenon','musical-instrument-from-anywhere','programming-language-of-any-era','sport-of-any-kind','board-game-from-anywhere','martial-art-style','philosopher-of-any-era','mountain-range-of-the-world','mixed-drink'].map(x=>'w-'+x));
 const have=new Set(ALL_PROMPTS.map(p=>p.text.toLowerCase()));
 const ICON={Food:'Soup',Animals:'PawPrint',Nature:'Trees',Places:'Landmark',People:'PersonStanding',Pop:'PartyPopper',Stuff:'Puzzle',Words:'Feather',Body:'Thermometer',Sport:'Trophy'};
+// the extra name wins; a generated duplicate of it is dropped
+function addExtra(p,x){const keys=new Set(x.split(/[;|]/).map(s=>keyOf(s.trim())));const keep=s=>s.split('; ').filter(e=>!e.split(/[=]/)[0].split('|').some(n=>keys.has(keyOf(n))));
+ const top=keep(p.answers),rest=keep(p.tail);p.answers=top.join('; ');p.tail=[...rest,...x.split('; ')].join('; ')}
 const prompts=[],fame={},dropped=[];let cat,rel;
 for(const line of readFileSync('tools/big-specs.txt','utf8').split(/\r?\n/)){if(!line.trim())continue;
  if(line[0]==='@'){[cat,rel]=line.slice(1).split(' ');continue}
@@ -40,5 +43,7 @@ for(const line of readFileSync('tools/big-specs.txt','utf8').split(/\r?\n/)){if(
  const tail=items.slice(40);
  fame[id]=tail.map(i=>[i[2],estimateFromLangs(i[1])]).filter(x=>x[1]!==1).map(x=>x[0]+':'+x[1]).join(',');
  prompts.push({id,text,cat,icon:ICON[cat],answers,tail:tail.map(nm).join('; ')});}
+// hand additions where Wikidata is thin
+const extra=JSON.parse(readFileSync('tools/big-extra.json'));for(const p of prompts)if(extra[p.id])addExtra(p,extra[p.id]);
 writeFileSync('public/data/big.json',JSON.stringify({prompts,fame}));
 console.log('DONE prompts',prompts.length,'answers',prompts.reduce((s,p)=>s+p.answers.split(';').length+p.tail.split(';').length,0),'dropped',dropped.length,dropped.join(' '));
